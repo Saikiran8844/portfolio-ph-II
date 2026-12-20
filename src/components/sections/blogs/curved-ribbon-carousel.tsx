@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { BlogPost } from "@/data/blogs-data";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { useMotionPreference } from "@/providers/motion-provider";
 
 interface CurvedRibbonCarouselProps {
   posts: BlogPost[];
@@ -10,117 +11,84 @@ interface CurvedRibbonCarouselProps {
   onActiveItemChange?: (post: BlogPost) => void;
 }
 
-// 11 distinct visual themes echoing the Trionn editorial references
+// 11 distinct visual themes (no unrelated studio/brand labels — kickers derive from each post's category/tags)
 const CARD_THEMES = [
   {
-    // 0: Novaglam Fashion Studio (Vibrant Magenta / Violet)
     bg: "bg-gradient-to-br from-[#6b114d] via-[#a21caf] to-[#3b0764]",
     textPrimary: "text-white",
     textSecondary: "text-pink-200/80",
     badgeBg: "bg-white/15 border-white/25 text-white",
     accent: "#ec4899",
-    kicker: "NOVAGLAM · STUDIO",
-    displayYear: "2026",
   },
   {
-    // 1: Swank Minimalist Editorial (Crisp Off-White / Monochrome Stone)
     bg: "bg-[#f5f5f3] text-neutral-900 border border-neutral-300/80",
     textPrimary: "text-neutral-900",
     textSecondary: "text-neutral-600",
     badgeBg: "bg-neutral-900/10 border-neutral-900/20 text-neutral-900",
     accent: "#10b981",
-    kicker: "SWANK® // SYSTEM",
-    displayYear: "2026",
   },
   {
-    // 2: Designed For Every Note / Sound (Moody Dark Slate & Gold Metallic)
     bg: "bg-gradient-to-b from-[#181a20] via-[#121316] to-[#0a0b0d] text-white border border-amber-500/20",
     textPrimary: "text-neutral-100",
     textSecondary: "text-neutral-400",
     badgeBg: "bg-amber-400/10 border-amber-400/30 text-amber-300",
     accent: "#f59e0b",
-    kicker: "ACOUSTIC AI · SYNTH",
-    displayYear: "SERIES 03",
   },
   {
-    // 3: Loose Sketches / CRO (Fiery Vermilion Orange Monochrome)
     bg: "bg-[#ff4e11] text-black border border-black/15",
     textPrimary: "text-black",
     textSecondary: "text-black/80",
     badgeBg: "bg-black/15 border-black/25 text-black",
     accent: "#000000",
-    kicker: "AI // CRO PLAYBOOK",
-    displayYear: "© 2026",
   },
   {
-    // 4: Future Drive / Architecture (Deep Tech Cyan & Cobalt Blueprint)
     bg: "bg-gradient-to-br from-[#0c1322] via-[#0f172a] to-[#070b14] text-white border border-cyan-500/30",
     textPrimary: "text-cyan-50",
     textSecondary: "text-cyan-200/70",
     badgeBg: "bg-cyan-500/15 border-cyan-400/30 text-cyan-300",
     accent: "#06b6d4",
-    kicker: "STOREFRONT · EDGE",
-    displayYear: "0.4s FCP",
   },
   {
-    // 5: Enterprise Confidential / RLS (Dark Violet Obsidian)
     bg: "bg-gradient-to-br from-[#1e1138] via-[#140b27] to-[#0a0515] text-white border border-purple-500/25",
     textPrimary: "text-purple-100",
     textSecondary: "text-purple-300/70",
     badgeBg: "bg-purple-500/15 border-purple-400/30 text-purple-200",
     accent: "#8b5cf6",
-    kicker: "ENTERPRISE · RLS",
-    displayYear: "10K+ FILES",
   },
   {
-    // 6: Context Caching & KV State (Matrix Emerald & Dark Graphite)
     bg: "bg-gradient-to-br from-[#06241b] via-[#093529] to-[#041510] text-emerald-100 border border-emerald-500/30",
     textPrimary: "text-emerald-50",
     textSecondary: "text-emerald-300/70",
     badgeBg: "bg-emerald-500/15 border-emerald-400/30 text-emerald-300",
     accent: "#10b981",
-    kicker: "KV CACHE · TTFT",
-    displayYear: "-85% COST",
   },
   {
-    // 7: Head-of-Line Blocking / QUIC (Electric Amber & Carbon)
     bg: "bg-gradient-to-br from-[#2a1705] via-[#3a2007] to-[#140a02] text-amber-100 border border-amber-500/30",
     textPrimary: "text-amber-50",
     textSecondary: "text-amber-300/70",
     badgeBg: "bg-amber-500/15 border-amber-400/30 text-amber-300",
     accent: "#f59e0b",
-    kicker: "HTTP/3 · QUIC",
-    displayYear: "0ms STALL",
   },
   {
-    // 8: Constrained Decoding (Crimson Rose & Silver)
     bg: "bg-gradient-to-br from-[#3b0b18] via-[#5c1125] to-[#20050c] text-rose-100 border border-rose-500/30",
     textPrimary: "text-rose-50",
     textSecondary: "text-rose-300/70",
     badgeBg: "bg-rose-500/15 border-rose-400/30 text-rose-300",
     accent: "#f43f5e",
-    kicker: "FSM · GRAMMAR",
-    displayYear: "100% JSON",
   },
   {
-    // 9: Continuous Profiling (Ice Cyan & Deep Sapphire)
     bg: "bg-gradient-to-br from-[#06182a] via-[#092b4c] to-[#04101e] text-cyan-100 border border-cyan-400/30",
     textPrimary: "text-cyan-50",
     textSecondary: "text-cyan-300/70",
     badgeBg: "bg-cyan-400/15 border-cyan-300/30 text-cyan-200",
     accent: "#38bdf8",
-    kicker: "eBPF · KERNEL",
-    displayYear: "<0.8% CPU",
   },
   {
-    // 10: Dynamic Model Routing (Luxe Royal Amethyst & Gold)
     bg: "bg-gradient-to-br from-[#230b38] via-[#38125a] to-[#120420] text-purple-100 border border-purple-400/30",
     textPrimary: "text-purple-50",
     textSecondary: "text-purple-300/70",
     badgeBg: "bg-purple-500/15 border-purple-400/30 text-purple-200",
     accent: "#c084fc",
-    kicker: "CASCADE · SLM",
-    displayYear: "-74% SPEND",
   },
 ];
 
@@ -131,6 +99,7 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastActivePostIdRef = useRef<string | null>(null);
+  const { isReducedMotion } = useMotionPreference();
 
   // Map each post to a unique theme from CARD_THEMES
   const ribbonItems = React.useMemo(() => {
@@ -197,8 +166,8 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
 
     const tick = () => {
       if (!isDraggingRef.current) {
-        // Auto drift when not hovering any card
-        if (!isHoveredRef.current && Math.abs(velocityRef.current) < 0.005) {
+        // Auto drift only when not hovering and reduced motion is off
+        if (!isHoveredRef.current && !isReducedMotion && Math.abs(velocityRef.current) < 0.005) {
           targetOffsetRef.current += 0.0032;
         }
 
@@ -229,7 +198,7 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [totalItems, ribbonItems, onActiveItemChange]);
+  }, [totalItems, ribbonItems, onActiveItemChange, isReducedMotion]);
 
   // Drag handlers with clean click vs drag threshold
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
@@ -392,8 +361,8 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
                   </span>
 
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] tracking-widest opacity-60 uppercase">
-                      {theme.displayYear}
+                    <span className="font-mono text-[10px] tracking-widest opacity-70 uppercase">
+                      {post.date}
                     </span>
                     <button
                       type="button"
@@ -410,8 +379,8 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
 
                 {/* Card Center */}
                 <div className="relative z-10 my-auto pt-2">
-                  <div className="flex items-center justify-between text-[10px] font-mono tracking-widest uppercase opacity-70 mb-1">
-                    <span>{theme.kicker}</span>
+                  <div className="flex items-center justify-between text-[10px] font-mono tracking-widest uppercase opacity-75 mb-1">
+                    <span>{post.tags[0] || post.category}</span>
                     <span>{post.readTime}</span>
                   </div>
 
@@ -423,11 +392,12 @@ export const CurvedRibbonCarousel: React.FC<CurvedRibbonCarouselProps> = ({
 
                   {post.highlightMetric && (
                     <div className="mt-2.5 inline-flex items-baseline gap-1.5 px-2.5 py-0.5 rounded-md bg-black/20 backdrop-blur-sm border border-white/10">
-                      <span className="font-black text-xs sm:text-sm text-white tracking-tight">
+                      <span className="font-black text-xs sm:text-sm tracking-tight">
                         {post.highlightMetric.value}
                       </span>
-                      <span className="text-[9px] sm:text-[10px] opacity-75 font-mono uppercase">
+                      <span className="text-[9px] sm:text-[10px] opacity-80 font-mono uppercase">
                         {post.highlightMetric.label}
+                        {!post.highlightMetric.verified ? " (illustrative)" : ""}
                       </span>
                     </div>
                   )}

@@ -5,6 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { CalendarDays, Clock } from "lucide-react";
+import { useLenis } from "lenis/react";
+import { useTheme } from "next-themes";
 import { sendEmail } from "@/lib/emailjs";
 
 const schema = z.object({
@@ -40,17 +43,54 @@ const CORNERS = [
   { id: "br", bottom: 24, right: 24 },
 ] as const;
 
+const TIME_SLOTS = [
+  "10:00 AM",
+  "11:30 AM",
+  "02:00 PM",
+  "03:30 PM",
+  "05:00 PM",
+  "07:30 PM",
+] as const;
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  initialMode?: "call" | "email";
 }
 
-export default function CollabModal({ isOpen, onClose }: Props) {
+export default function CollabModal({
+  isOpen,
+  onClose,
+  initialMode = "email",
+}: Props) {
+  const [mode, setMode] = useState<"call" | "email">(initialMode);
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  });
+  const [selectedSlot, setSelectedSlot] = useState<string>(TIME_SLOTS[2]);
   const [selectedType, setSelectedType] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+    }
+  }, [isOpen, initialMode]);
+
+  const todayIso = React.useMemo(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }, []);
 
   const {
     register,
@@ -59,7 +99,11 @@ export default function CollabModal({ isOpen, onClose }: Props) {
     reset,
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  // Escape key + body scroll lock
+  const lenis = useLenis();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== "light";
+
+  // Escape key + body scroll lock + Lenis stop/start so modal scrolls smoothly
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -67,14 +111,17 @@ export default function CollabModal({ isOpen, onClose }: Props) {
     if (isOpen) {
       document.addEventListener("keydown", onKey);
       document.body.style.overflow = "hidden";
+      lenis?.stop();
     } else {
       document.body.style.overflow = "";
+      lenis?.start();
     }
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      lenis?.start();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, lenis]);
 
   // Reset state after close animation
   useEffect(() => {
@@ -94,13 +141,26 @@ export default function CollabModal({ isOpen, onClose }: Props) {
     setIsSubmitting(true);
     setSubmitError(false);
     try {
-      await sendEmail({ ...data, projectType: selectedType });
+      const composedMessage =
+        mode === "call"
+          ? `[30-MIN CALL REQUEST]\nDate: ${selectedDate}\nTime Slot: ${selectedSlot} (IST / UTC+5:30)\n\n${data.message}`
+          : data.message;
+
+      await sendEmail({
+        ...data,
+        message: composedMessage,
+        projectType:
+          mode === "call"
+            ? selectedType || "30-Min Call Booking"
+            : selectedType,
+      });
       setIsSuccess(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errorObj = err as { status?: unknown; text?: unknown; message?: unknown };
       console.error("EmailJS submission error:", {
-        status: err?.status,
-        text: err?.text,
-        message: err?.message,
+        status: errorObj?.status,
+        text: errorObj?.text,
+        message: errorObj?.message,
         error: err,
       });
 
@@ -111,7 +171,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
   };
 
   const borderBottom = (field: string) =>
-    `1px solid ${focusedField === field ? RED : "rgba(255,255,255,0.13)"}`;
+    `1px solid ${focusedField === field ? "var(--primary)" : "var(--border)"}`;
 
   const baseInput: React.CSSProperties = {
     width: "100%",
@@ -124,8 +184,8 @@ export default function CollabModal({ isOpen, onClose }: Props) {
     paddingTop: "4px",
     fontFamily: "var(--font-poppins)",
     fontSize: "clamp(15px, 1.6vw, 19px)",
-    color: "white",
-    caretColor: RED,
+    color: "var(--foreground)",
+    caretColor: "var(--primary)",
     transition: "border-color 0.3s ease",
   };
 
@@ -135,7 +195,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
     fontSize: "9px",
     letterSpacing: "0.28em",
     textTransform: "uppercase",
-    color: "rgba(255,255,255,0.28)",
+    color: "var(--muted-foreground)",
     marginBottom: "10px",
   };
 
@@ -152,7 +212,8 @@ export default function CollabModal({ isOpen, onClose }: Props) {
       {/* Scoped styles for placeholder + scrollbar */}
       <style>{`
         .collab-input::placeholder {
-          color: rgba(255,255,255,0.16);
+          color: var(--muted-foreground);
+          opacity: 0.65;
           font-size: 13px;
           letter-spacing: 0.04em;
         }
@@ -167,11 +228,13 @@ export default function CollabModal({ isOpen, onClose }: Props) {
             animate={{ clipPath: "circle(150% at 50% 50%)" }}
             exit={{ clipPath: "circle(0% at 50% 50%)" }}
             transition={{ duration: 0.88, ease: [0.76, 0, 0.24, 1] }}
-            className="fixed inset-0 z-200"
-            style={{ background: "#080808" }}
+            className="fixed inset-0 z-200 bg-background text-foreground"
+            style={{ background: "var(--background)" }}
             aria-modal="true"
             role="dialog"
             aria-label="Collaboration form"
+            data-lenis-prevent="true"
+            onWheel={(e) => e.stopPropagation()}
           >
             {/* Grain */}
             <div
@@ -224,10 +287,13 @@ export default function CollabModal({ isOpen, onClose }: Props) {
             ))}
 
             {/* Scrollable wrapper */}
-            <div className="relative z-10 h-full overflow-y-auto flex flex-col">
-              {/* ── HEADER ── */}
+            <div
+              data-lenis-prevent="true"
+              className="relative z-10 h-full overflow-y-auto overscroll-contain flex flex-col"
+            >
+              {/* ── HEADER (sticky & z-30 so tall Call form never overlaps Close) ── */}
               <motion.header
-                className="flex items-center justify-between px-8 md:px-16 pt-8 pb-5 shrink-0"
+                className="sticky top-0 z-30 flex items-center justify-between px-6 sm:px-8 md:px-14 pt-5 pb-3 shrink-0 bg-background/95 backdrop-blur-md"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.52, duration: 0.5 }}
@@ -241,34 +307,35 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                     textTransform: "uppercase",
                   }}
                 >
-                  ✦ YOUR NAME
+                  ✦ SAIKIRAN NANNAPANENI
                 </span>
 
                 <motion.button
+                  type="button"
                   onClick={onClose}
-                  className="flex items-center gap-3 cursor-pointer"
-                  style={{ background: "none", border: "none", padding: 0 }}
+                  className="relative z-40 flex items-center gap-3 cursor-pointer"
+                  style={{ background: "none", border: "none", padding: "6px 0" }}
                   aria-label="Close collaboration form"
                   whileHover="hov"
                 >
                   <motion.span
-                    variants={{ hov: { color: "rgba(255,255,255,0.6)" } }}
+                    variants={{ hov: { color: "var(--foreground)" } }}
                     style={{
                       fontFamily: "var(--font-poppins)",
                       fontSize: "10px",
                       letterSpacing: "0.3em",
                       textTransform: "uppercase",
-                      color: "rgba(255,255,255,0.25)",
+                      color: "var(--muted-foreground)",
                       transition: "color 0.2s",
                     }}
                   >
                     CLOSE
                   </motion.span>
                   <motion.span
-                    variants={{ hov: { rotate: 90, color: RED } }}
+                    variants={{ hov: { rotate: 90, color: "var(--primary)" } }}
                     transition={{ duration: 0.3 }}
                     style={{
-                      color: "rgba(255,255,255,0.45)",
+                      color: "var(--foreground)",
                       fontSize: "18px",
                       display: "block",
                       lineHeight: 1,
@@ -284,7 +351,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                 className="mx-8 md:mx-16 shrink-0"
                 style={{
                   height: "1px",
-                  background: "rgba(255,255,255,0.07)",
+                  background: "var(--border)",
                   transformOrigin: "left",
                 }}
                 initial={{ scaleX: 0 }}
@@ -333,7 +400,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                             fontFamily: "var(--font-poppins)",
                             fontSize: "clamp(50px, 7.5vw, 104px)",
                             lineHeight: 0.87,
-                            color: accent ? RED : "white",
+                            color: accent ? "var(--primary)" : "var(--foreground)",
                             fontWeight: "normal",
                             paddingBottom: "2px",
                           }}
@@ -353,7 +420,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                       fontFamily: "var(--font-poppins)",
                       fontSize: "11px",
                       lineHeight: "1.8",
-                      color: "rgba(255,255,255,0.28)",
+                      color: "var(--muted-foreground)",
                       marginTop: "30px",
                       maxWidth: "260px",
                     }}
@@ -387,7 +454,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                   aria-hidden="true"
                   className="hidden lg:block w-px self-stretch shrink-0"
                   style={{
-                    background: "rgba(255,255,255,0.07)",
+                    background: "var(--border)",
                     transformOrigin: "top",
                   }}
                   initial={{ scaleY: 0 }}
@@ -400,7 +467,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                 />
 
                 {/* ── RIGHT — Form / Success ── */}
-                <div className="lg:w-[60%] flex flex-col justify-center lg:py-16 lg:pl-14">
+                <div className="lg:w-[60%] flex flex-col justify-start lg:justify-center lg:py-6 lg:pl-12 pb-10">
                   <AnimatePresence mode="wait">
                     {/* ── FORM ── */}
                     {!isSuccess && (
@@ -413,9 +480,144 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                         transition={{ duration: 0.35 }}
                         noValidate
                       >
+                        {/* ── MODE SWITCHER (Call / Email) ── */}
+                        <div className="mb-4 flex items-center gap-2 pt-2">
+                          {(["call", "email"] as const).map((m) => {
+                            const active = mode === m;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setMode(m)}
+                                style={{
+                                  fontFamily: "var(--font-poppins)",
+                                  fontSize: "9px",
+                                  letterSpacing: "0.24em",
+                                  textTransform: "uppercase",
+                                  padding: "7px 14px",
+                                  border: `1px solid ${
+                                    active ? "var(--primary)" : "var(--border)"
+                                  }`,
+                                  background: active
+                                    ? "var(--primary)"
+                                    : "transparent",
+                                  color: active
+                                    ? "var(--primary-foreground)"
+                                    : "var(--muted-foreground)",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {m === "call" ? "BOOK 30-MIN CALL" : "EMAIL ME"}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* ── DATE (Calendar Icon + Input) & TIME DROPDOWN (at top) ── */}
+                        {mode === "call" && (
+                          <motion.div
+                            className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-5 pb-4"
+                            style={{
+                              borderBottom: "1px solid var(--border)",
+                            }}
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.3 }}
+                          >
+                            <div>
+                              <label htmlFor="collab-date" style={labelStyle}>
+                                DATE <span style={{ color: RED }}>*</span>
+                              </label>
+                              <div
+                                className="flex items-center gap-2.5"
+                                style={{
+                                  borderBottom: borderBottom("date"),
+                                  paddingBottom: "8px",
+                                  transition: "border-color 0.3s ease",
+                                }}
+                              >
+                                <CalendarDays
+                                  size={16}
+                                  style={{ color: RED, flexShrink: 0 }}
+                                  aria-hidden="true"
+                                />
+                                <input
+                                  id="collab-date"
+                                  type="date"
+                                  min={todayIso}
+                                  value={selectedDate}
+                                  onChange={(e) => setSelectedDate(e.target.value)}
+                                  className="collab-input"
+                                  style={{
+                                    ...baseInput,
+                                    colorScheme: isDark ? "dark" : "light",
+                                    paddingBottom: 0,
+                                    paddingTop: 0,
+                                    fontSize: "14px",
+                                    borderBottom: "none",
+                                  }}
+                                  onFocus={() => setFocusedField("date")}
+                                  onBlur={() => setFocusedField(null)}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label htmlFor="collab-time" style={labelStyle}>
+                                TIME (IST / UTC+5:30){" "}
+                                <span style={{ color: RED }}>*</span>
+                              </label>
+                              <div
+                                className="flex items-center gap-2.5"
+                                style={{
+                                  borderBottom: borderBottom("time"),
+                                  paddingBottom: "8px",
+                                  transition: "border-color 0.3s ease",
+                                }}
+                              >
+                                <Clock
+                                  size={16}
+                                  style={{ color: RED, flexShrink: 0 }}
+                                  aria-hidden="true"
+                                />
+                                <select
+                                  id="collab-time"
+                                  value={selectedSlot}
+                                  onChange={(e) => setSelectedSlot(e.target.value)}
+                                  onFocus={() => setFocusedField("time")}
+                                  onBlur={() => setFocusedField(null)}
+                                  className="collab-input w-full cursor-pointer"
+                                  style={{
+                                    ...baseInput,
+                                    colorScheme: isDark ? "dark" : "light",
+                                    backgroundColor: "transparent",
+                                    paddingBottom: 0,
+                                    paddingTop: 0,
+                                    fontSize: "14px",
+                                    borderBottom: "none",
+                                  }}
+                                >
+                                  {TIME_SLOTS.map((slot) => (
+                                    <option
+                                      key={slot}
+                                      value={slot}
+                                      style={{
+                                        backgroundColor: "var(--card)",
+                                        color: "var(--foreground)",
+                                      }}
+                                    >
+                                      {slot} IST
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+
                         {/* ── NAME ── */}
                         <motion.div
-                          className="mb-7"
+                          className="mb-4"
                           initial={{ opacity: 0, y: 18 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
@@ -449,7 +651,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
 
                         {/* ── EMAIL ── */}
                         <motion.div
-                          className="mb-7"
+                          className="mb-4"
                           initial={{ opacity: 0, y: 18 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
@@ -484,7 +686,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
 
                         {/* ── PROJECT TYPE ── */}
                         <motion.div
-                          className="mb-7"
+                          className="mb-4"
                           initial={{ opacity: 0, y: 18 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
@@ -520,13 +722,13 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                                     letterSpacing: "0.2em",
                                     textTransform: "uppercase",
                                     padding: "9px 15px",
-                                    border: `1px solid ${active ? RED : "rgba(255,255,255,0.16)"}`,
+                                    border: `1px solid ${active ? "var(--primary)" : "var(--border)"}`,
                                     background: active
-                                      ? `oklch(59.71% 0.23 23.86 / 0.12)`
+                                      ? "var(--primary)"
                                       : "transparent",
                                     color: active
-                                      ? RED
-                                      : "rgba(255,255,255,0.4)",
+                                      ? "var(--primary-foreground)"
+                                      : "var(--muted-foreground)",
                                     cursor: "pointer",
                                     transition: "all 0.22s ease",
                                   }}
@@ -540,7 +742,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
 
                         {/* ── MESSAGE ── */}
                         <motion.div
-                          className="mb-9"
+                          className="mb-5"
                           initial={{ opacity: 0, y: 18 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
@@ -555,7 +757,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                           <textarea
                             id="collab-message"
                             {...register("message")}
-                            rows={3}
+                            rows={2}
                             placeholder="Tell us about your project..."
                             className="collab-input"
                             style={{
@@ -603,7 +805,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                             className="relative overflow-hidden w-full"
                             style={{
                               border: `1px solid ${RED}`,
-                              padding: "22px 28px",
+                              padding: "14px 24px",
                               background: "transparent",
                               cursor: isSubmitting ? "wait" : "pointer",
                             }}
@@ -661,7 +863,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                                 fontSize: "10px",
                                 letterSpacing: "0.38em",
                                 textTransform: "uppercase",
-                                color: "white",
+                                color: "var(--foreground)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -719,7 +921,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                                 fontFamily: "var(--font-poppins)",
                                 fontSize: "clamp(42px, 5.5vw, 76px)",
                                 lineHeight: 0.88,
-                                color: accent ? RED : "white",
+                                color: accent ? "var(--primary)" : "var(--foreground)",
                                 fontWeight: "normal",
                                 marginBottom: "2px",
                               }}
@@ -756,7 +958,7 @@ export default function CollabModal({ isOpen, onClose }: Props) {
                             fontFamily: "var(--font-poppins)",
                             fontSize: "12px",
                             lineHeight: "1.85",
-                            color: "rgba(255,255,255,0.32)",
+                            color: "var(--muted-foreground)",
                             marginBottom: "32px",
                           }}
                         >

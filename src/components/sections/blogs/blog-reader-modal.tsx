@@ -162,7 +162,7 @@ export const BlogReaderModal: React.FC<BlogReaderModalProps> = ({
                     textTransform: "uppercase",
                   }}
                 >
-                  ✦ {post.category} // TECHNICAL ESSAY
+                  {`✦ ${post.category} // TECHNICAL ESSAY`}
                 </span>
               </div>
 
@@ -272,8 +272,15 @@ export const BlogReaderModal: React.FC<BlogReaderModalProps> = ({
                   <TrendingUp className="w-7 h-7" />
                 </div>
                 <div>
-                  <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-tight leading-none mb-1">
-                    {post.highlightMetric.value}
+                  <div className="flex flex-wrap items-baseline gap-2 mb-1">
+                    <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-tight leading-none">
+                      {post.highlightMetric.value}
+                    </div>
+                    {!post.highlightMetric.verified && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border border-amber-400/40 bg-amber-500/10 text-amber-300">
+                        illustrative
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs font-mono uppercase tracking-widest text-white/60">
                     {post.highlightMetric.label}
