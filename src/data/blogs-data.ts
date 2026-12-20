@@ -1,3 +1,5 @@
+import { NUMERIC_CLAIMS } from "./claims";
+
 export type BlogCategory =
   | "Shopify Dev"
   | "Software Dev"
@@ -20,6 +22,8 @@ export interface BlogPost {
   highlightMetric?: {
     value: string;
     label: string;
+    verified?: boolean;
+    claimId?: string;
   };
   keyTakeaways: string[];
   content: {
@@ -49,8 +53,10 @@ export const BLOGS_DATA: BlogPost[] = [
     gradient: "from-emerald-500/20 via-teal-500/10 to-transparent",
     accentColor: "#10b981",
     highlightMetric: {
-      value: "+38%",
-      label: "Conversion Rate Increase",
+      value: NUMERIC_CLAIMS.blogShopifyConv.value,
+      label: NUMERIC_CLAIMS.blogShopifyConv.label,
+      verified: NUMERIC_CLAIMS.blogShopifyConv.verified,
+      claimId: "blogShopifyConv",
     },
     keyTakeaways: [
       "Eliminate render-blocking third-party scripts via dynamic resource hints and deferred execution.",
@@ -59,7 +65,7 @@ export const BLOGS_DATA: BlogPost[] = [
     ],
     content: {
       intro:
-        "Every 100ms delay in page load time costs e-commerce stores up to 7% in lost sales. When engineering CarrotKart.live, our mandate was straightforward: build a visually stunning Shopify storefront that maintains sub-second mobile load times globally.",
+        "Every 100ms delay in page load time costs e-commerce stores up to 7% in lost sales. When engineering Carrotkart, our mandate was straightforward: build a visually stunning Shopify storefront that maintains sub-second mobile load times globally.",
       sections: [
         {
           heading: "1. Taming App Bloat & Deferring Third-Party JavaScript",
@@ -101,8 +107,10 @@ window.addEventListener('load', () => {
     gradient: "from-blue-500/20 via-indigo-500/10 to-transparent",
     accentColor: "#3b82f6",
     highlightMetric: {
-      value: "0.4s",
-      label: "First Contentful Paint",
+      value: NUMERIC_CLAIMS.blogHeadlessFcp.value,
+      label: NUMERIC_CLAIMS.blogHeadlessFcp.label,
+      verified: NUMERIC_CLAIMS.blogHeadlessFcp.verified,
+      claimId: "blogHeadlessFcp",
     },
     keyTakeaways: [
       "Liquid with Sections Everywhere is fast enough for 90% of brands with zero hosting overhead.",
@@ -146,8 +154,10 @@ export async function POST(req: Request) {
     gradient: "from-amber-500/20 via-orange-500/10 to-transparent",
     accentColor: "#f59e0b",
     highlightMetric: {
-      value: "-24%",
-      label: "Cart Abandonment Rate",
+      value: NUMERIC_CLAIMS.blogCartAbandonment.value,
+      label: NUMERIC_CLAIMS.blogCartAbandonment.label,
+      verified: NUMERIC_CLAIMS.blogCartAbandonment.verified,
+      claimId: "blogCartAbandonment",
     },
     keyTakeaways: [
       "Implement a persistent mobile bottom bar with quick add-to-cart and dynamic price updates.",
@@ -190,8 +200,10 @@ export async function POST(req: Request) {
     gradient: "from-purple-500/20 via-violet-500/10 to-transparent",
     accentColor: "#8b5cf6",
     highlightMetric: {
-      value: "10k+",
-      label: "Automated Dossiers Generated",
+      value: NUMERIC_CLAIMS.blogAutomatedDossiers.value,
+      label: NUMERIC_CLAIMS.blogAutomatedDossiers.label,
+      verified: NUMERIC_CLAIMS.blogAutomatedDossiers.verified,
+      claimId: "blogAutomatedDossiers",
     },
     keyTakeaways: [
       "Use Postgres Row-Level Security (RLS) to enforce strict enterprise multi-tenancy at the database layer.",
@@ -233,8 +245,10 @@ USING (auth.jwt() ->> 'firm_id' = firm_id);`,
     gradient: "from-rose-500/20 via-pink-500/10 to-transparent",
     accentColor: "#f43f5e",
     highlightMetric: {
-      value: "+42%",
-      label: "60-Day Repeat Order Rate",
+      value: NUMERIC_CLAIMS.blogRepeatOrders.value,
+      label: NUMERIC_CLAIMS.blogRepeatOrders.label,
+      verified: NUMERIC_CLAIMS.blogRepeatOrders.verified,
+      claimId: "blogRepeatOrders",
     },
     keyTakeaways: [
       "Trigger the first post-purchase email within 20 minutes focused entirely on order reassurance and brand story.",
@@ -272,8 +286,10 @@ USING (auth.jwt() ->> 'firm_id' = firm_id);`,
     gradient: "from-cyan-500/20 via-blue-500/10 to-transparent",
     accentColor: "#06b6d4",
     highlightMetric: {
-      value: "<120ms",
-      label: "Time-to-First-Token",
+      value: NUMERIC_CLAIMS.blogStreamingTtft.value,
+      label: NUMERIC_CLAIMS.blogStreamingTtft.label,
+      verified: NUMERIC_CLAIMS.blogStreamingTtft.verified,
+      claimId: "blogStreamingTtft",
     },
     keyTakeaways: [
       "Use Server-Sent Events (SSE) instead of polling for buttery-smooth token generation.",
@@ -316,8 +332,10 @@ for await (const chunk of textStream) {
     gradient: "from-emerald-500/20 via-teal-500/10 to-transparent",
     accentColor: "#10b981",
     highlightMetric: {
-      value: "-85%",
-      label: "Inference Latency & Cost",
+      value: NUMERIC_CLAIMS.blogContextCaching.value,
+      label: NUMERIC_CLAIMS.blogContextCaching.label,
+      verified: NUMERIC_CLAIMS.blogContextCaching.verified,
+      claimId: "blogContextCaching",
     },
     keyTakeaways: [
       "Partition system prompts and dynamic retrieval context into deterministic static prefixes to maximize cache hits.",
@@ -375,8 +393,10 @@ const response = await aiClient.chat.completions.create({
     gradient: "from-amber-500/20 via-orange-500/10 to-transparent",
     accentColor: "#f59e0b",
     highlightMetric: {
-      value: "0ms",
-      label: "Cross-Stream Packet Stalls",
+      value: NUMERIC_CLAIMS.blogHolStalls.value,
+      label: NUMERIC_CLAIMS.blogHolStalls.label,
+      verified: NUMERIC_CLAIMS.blogHolStalls.verified,
+      claimId: "blogHolStalls",
     },
     keyTakeaways: [
       "TCP's ordered byte stream guarantee forces all multiplexed HTTP/2 streams to halt upon a single lost packet.",
@@ -425,8 +445,10 @@ server.on('session', (session) => {
     gradient: "from-rose-500/20 via-pink-500/10 to-transparent",
     accentColor: "#f43f5e",
     highlightMetric: {
-      value: "100%",
-      label: "Schema Determinism",
+      value: NUMERIC_CLAIMS.blogConstrainedDecoding.value,
+      label: NUMERIC_CLAIMS.blogConstrainedDecoding.label,
+      verified: NUMERIC_CLAIMS.blogConstrainedDecoding.verified,
+      claimId: "blogConstrainedDecoding",
     },
     keyTakeaways: [
       "Do not retry failed prompts when parsing JSON. Mask token vocabulary logits at generation step t.",
@@ -475,8 +497,10 @@ function applyGrammarLogitMask(logits: Float32Array, currentState: FSMState, fsm
     gradient: "from-blue-500/20 via-cyan-500/10 to-transparent",
     accentColor: "#06b6d4",
     highlightMetric: {
-      value: "<0.8%",
-      label: "Production CPU Overhead",
+      value: NUMERIC_CLAIMS.blogContinuousProfiling.value,
+      label: NUMERIC_CLAIMS.blogContinuousProfiling.label,
+      verified: NUMERIC_CLAIMS.blogContinuousProfiling.verified,
+      claimId: "blogContinuousProfiling",
     },
     keyTakeaways: [
       "Sample CPU instruction pointers directly in Linux kernel ring buffers via eBPF without attaching ptrace.",
@@ -527,8 +551,10 @@ int on_cpu_timer_sample(struct bpf_perf_event_data *ctx) {
     gradient: "from-purple-500/20 via-violet-500/10 to-transparent",
     accentColor: "#8b5cf6",
     highlightMetric: {
-      value: "-74%",
-      label: "Fleet Token Spend",
+      value: NUMERIC_CLAIMS.blogModelRouting.value,
+      label: NUMERIC_CLAIMS.blogModelRouting.label,
+      verified: NUMERIC_CLAIMS.blogModelRouting.verified,
+      claimId: "blogModelRouting",
     },
     keyTakeaways: [
       "Classify user intent and prompt complexity in <15ms using lightweight BERT/bi-encoder embeddings.",

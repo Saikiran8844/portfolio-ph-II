@@ -1,59 +1,49 @@
-import { Metadata } from 'next'
-import { BASE_URL, OG_IMAGE } from '@/lib/constants'
+import { Metadata } from "next";
+import { BASE_URL, OG_IMAGE, PUBLIC_TITLE } from "@/lib/constants";
 
 interface SEOProps {
-  title: string
-  description: string
-  image?: string
-  url?: string
-  keywords?: string[]
-  type?: 'website' | 'article' | 'profile'
-  publishedTime?: string
-  modifiedTime?: string
-  author?: string
+  title: string;
+  description: string;
+  image?: string;
+  url?: string;
+  keywords?: string[];
+  type?: "website" | "article" | "profile";
+  publishedTime?: string;
+  modifiedTime?: string;
+  author?: string;
 }
 
-/**
- * Generate comprehensive SEO metadata for any page
- * 
- * @example
- * ```typescript
- * export const metadata = generateMetadata({
- *   title: "About Us",
- *   description: "Learn more about our company",
- *   keywords: ["about", "company", "team"],
- * })
- * ```
- */
 export function generateMetadata({
   title,
   description,
   image = OG_IMAGE,
   url,
   keywords = [],
-  type = 'website',
+  type = "website",
   publishedTime,
   modifiedTime,
-  author = 'Saikiran Nannapaneni',
+  author = "Saikiran Nannapaneni",
 }: SEOProps): Metadata {
-  const baseUrl = BASE_URL
-  const fullUrl = url ? `${baseUrl}${url}` : baseUrl
-  const fullImage = image.startsWith('http') ? image : `${baseUrl}${image}`
+  const normalizedPath = url ? (url.startsWith("/") ? url : `/${url}`) : "";
+  const fullUrl = `${BASE_URL}${normalizedPath}`;
+  const fullImage = image.startsWith("http")
+    ? image
+    : `${BASE_URL}${image.startsWith("/") ? image : `/${image}`}`;
 
   return {
     title,
     description,
     keywords,
-    authors: [{ name: author }],
+    authors: [{ name: author, url: BASE_URL }],
     creator: author,
     publisher: author,
     openGraph: {
       type,
-      locale: 'en_US',
+      locale: "en_US",
       url: fullUrl,
       title,
       description,
-      siteName: 'Saikiran Nannapaneni',
+      siteName: "Saikiran Nannapaneni",
       images: [
         {
           url: fullImage,
@@ -66,65 +56,36 @@ export function generateMetadata({
       ...(modifiedTime && { modifiedTime }),
     },
     twitter: {
-      card: 'summary_large_image',
+      card: "summary_large_image",
       title,
       description,
-      creator: '@Saikiran8844',
+      creator: "@Saikiran8844",
       images: [fullImage],
     },
     alternates: {
       canonical: fullUrl,
     },
-  }
+  };
 }
 
-/**
- * Generate article metadata for blog posts
- */
-export function generateArticleMetadata({
-  title,
-  description,
-  image,
-  url,
-  keywords = [],
-  publishedTime,
-  modifiedTime,
-  author = 'Saikiran Nannapaneni',
-}: SEOProps): Metadata {
-  return generateMetadata({
-    title,
-    description,
-    image,
-    url,
-    keywords,
-    type: 'article',
-    publishedTime,
-    modifiedTime,
-    author,
-  })
+export function generateArticleMetadata(props: SEOProps): Metadata {
+  return generateMetadata({ ...props, type: "article" });
 }
 
-/**
- * Common SEO keywords for the site
- */
 export const commonKeywords = [
-  'Saikiran Nannapaneni',
-  'Software Engineer',
-  'Creative Technologist',
-  'Distributed Systems',
-  'Spring Boot',
-  'Microservices',
-  'Generative AI',
-  'Model Context Protocol',
-  'Next.js',
-  'React',
-  'Three.js',
-  'GSAP',
-]
+  "Saikiran Nannapaneni",
+  PUBLIC_TITLE,
+  "Java",
+  "Spring Boot",
+  "Microservices",
+  "Shopify",
+  "AI tooling",
+  "Model Context Protocol",
+  "Next.js",
+  "React",
+  "TypeScript",
+];
 
-/**
- * Merge common keywords with page-specific keywords
- */
 export function mergeKeywords(pageKeywords: string[]): string[] {
-  return [...new Set([...commonKeywords, ...pageKeywords])]
+  return [...new Set([...commonKeywords, ...pageKeywords])];
 }

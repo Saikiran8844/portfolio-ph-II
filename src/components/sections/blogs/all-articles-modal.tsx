@@ -367,8 +367,9 @@ export const AllArticlesModal: React.FC<AllArticlesModalProps> = ({
                           <span className="font-bold text-white">
                             {post.highlightMetric.value}
                           </span>
-                          <span className="text-[9px] text-white/40 uppercase">
+                          <span className="text-[9px] text-white/55 uppercase">
                             {post.highlightMetric.label}
+                            {!post.highlightMetric.verified ? " (illustrative)" : ""}
                           </span>
                         </div>
                       ) : (

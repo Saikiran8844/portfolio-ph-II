@@ -1,157 +1,192 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
-import PhraseAnimation from "@/components/common/phrase-reveal";
-import { OrbitalConstellation } from "./testimonials/orbital-constellation";
-import { ClientFeedbackModal } from "./testimonials/client-feedback-modal";
+import React, { useState } from "react";
 import { userData, UserData } from "@/data/user-data";
-import {
-  MessageSquarePlus,
-  Star,
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
+import { useMotionPreference } from "@/providers/motion-provider";
+import { Star } from "lucide-react";
 
-export const Testimonials = () => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [reviews, setReviews] = useState<UserData[]>(userData);
-  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+interface TestimonialsProps {
+  items?: UserData[];
+}
 
-  const isInView = useInView(sectionRef, {
-    once: true,
-    margin: "0px 0px -100px 0px",
-  });
-  const headerInView = useInView(headerRef, {
-    once: true,
-    margin: "0px 0px -60px 0px",
-  });
+/**
+ * Enterprise-grade continuous marquee testimonial rail.
+ *
+ * Shows a single gliding line with names & ratings; hovering or focusing any
+ * item pauses the ticker and reveals a floating tooltip with the full quote.
+ * Returns null when there are 0 verified items so no placeholders are shown.
+ */
+export const Testimonials = ({ items = userData }: TestimonialsProps) => {
+  const { isReducedMotion } = useMotionPreference();
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const handleReviewSubmitted = (newReview: UserData) => {
-    setReviews((prev) => [newReview, ...prev]);
-  };
+  if (!items || items.length === 0) {
+    return null;
+  }
+
+  // Duplicate list once for a seamless infinite CSS marquee loop
+  const trackItems = isReducedMotion
+    ? items.map((item, idx) => ({ item, key: `${item.id}-${idx}` }))
+    : [
+        ...items.map((item, idx) => ({ item, key: `a-${item.id}-${idx}` })),
+        ...items.map((item, idx) => ({ item, key: `b-${item.id}-${idx}` })),
+      ];
+
+  const durationSec = Math.max(22, items.length * 6);
 
   return (
-    <motion.section
+    <section
       id="testimonials"
-      ref={sectionRef}
-      initial={{ opacity: 0 }}
-      animate={isInView ? { opacity: 1 } : {}}
-      transition={{ duration: 0.6 }}
-      className="relative flex w-full flex-col items-center justify-center overflow-hidden scroll-mt-24"
+      aria-label="Testimonials"
+      className="relative w-full py-14 sm:py-20 bg-background border-y border-border/60 scroll-mt-24 overflow-visible"
     >
-      {/* Background glow effects */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[680px] h-[450px] bg-primary/15 blur-[140px] rounded-full pointer-events-none -z-10 opacity-60" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:28px_28px] -z-20 opacity-40" />
-
-      <div
-        ref={headerRef}
-        className="container relative z-10 mb-14 px-4 sm:px-6 text-center mx-auto max-w-4xl"
-      >
-        {/* Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-          animate={
-            headerInView ? { opacity: 1, y: 0, filter: "blur(0px)" } : {}
-          }
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mb-4 w-fit rounded-full border border-primary/30 bg-primary/10 px-4 py-1 text-xs font-mono font-medium text-primary uppercase tracking-widest flex items-center gap-1.5"
-        >
-          <Sparkles className="size-3 text-primary animate-pulse" />
-          <span>Wall of Trust &amp; Reviews</span>
-        </motion.div>
-
-        {/* Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 28, filter: "blur(8px)" }}
-          animate={
-            headerInView ? { opacity: 1, y: 0, filter: "blur(0px)" } : {}
-          }
-          transition={{ duration: 0.85, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <h3 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground">
-            <PhraseAnimation phrase="Trusted by Founders &amp;" className="" />
-            <span className="block bg-gradient-to-r from-foreground via-primary/90 to-muted-foreground bg-clip-text text-transparent">
-              <PhraseAnimation phrase="Engineering Leaders" className="text-primary" />
-            </span>
-          </h3>
-        </motion.div>
-
-        {/* Horizontal rule sweep */}
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={headerInView ? { scaleX: 1 } : {}}
-          transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          style={{ originX: 0 }}
-          className="mx-auto mt-6 h-px max-w-xs bg-linear-to-r from-primary/60 via-primary/20 to-transparent"
-        />
-
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={headerInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-5 max-w-2xl text-base sm:text-lg text-muted-foreground"
-        >
-          Collaborating with innovative teams on e-commerce, cloud architectures, and generative AI. Here is what partners say about our code and delivery.
-        </motion.p>
-
-        {/* Trust Badges + Client Review CTA Button */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={headerInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4"
-        >
-          {/* Rating Pill */}
-          <div className="flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/20 px-3.5 py-1.5 text-xs font-mono text-foreground backdrop-blur-sm">
-            <div className="flex text-amber-400">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="size-3.5 fill-amber-400" />
-              ))}
-            </div>
-            <span className="font-semibold">5.0 / 5.0</span>
-            <span className="text-muted-foreground/60">&middot; Verified Reviews</span>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/20 px-3.5 py-1.5 text-xs font-mono text-muted-foreground backdrop-blur-sm">
-            <ShieldCheck className="size-3.5 text-primary" />
-            <span>100% On-Time Delivery</span>
-          </div>
-
-          {/* Action: Open Feedback Form */}
-          <button
-            type="button"
-            onClick={() => setFeedbackModalOpen(true)}
-            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-primary/50 bg-primary/10 px-5 py-2 text-xs sm:text-sm font-semibold text-primary transition-all duration-300 hover:border-primary hover:bg-primary hover:text-primary-foreground hover:shadow-lg hover:shadow-primary/20 active:scale-98 cursor-pointer"
-          >
-            <MessageSquarePlus className="size-4 transition-transform group-hover:scale-110" />
-            <span>Leave a Client Review</span>
-          </button>
-        </motion.div>
+      {/* Minimal Header */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" aria-hidden="true" />
+          <p className="text-xs font-mono uppercase tracking-widest text-primary font-bold">
+            Endorsements &amp; Reviews
+          </p>
+        </div>
+        <span className="text-[11px] font-mono text-muted-foreground">
+          Hover or focus a name to read the review
+        </span>
       </div>
 
-      {/* Testimonials Orbital Constellation Graph */}
-      <motion.div
-        initial={{ opacity: 0, y: 35 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.9, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-7xl mx-auto px-4 sm:px-6"
+      {/* Continuous Marquee Rail with Edge Fades */}
+      <div
+        className="relative w-full overflow-x-clip overflow-y-visible pt-2 pb-4"
+        onPointerEnter={() => setIsPaused(true)}
+        onPointerLeave={() => {
+          setIsPaused(false);
+          setActiveKey(null);
+        }}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsPaused(false);
+            setActiveKey(null);
+          }
+        }}
       >
-        <OrbitalConstellation
-          reviews={reviews}
-          onOpenFeedback={() => setFeedbackModalOpen(true)}
+        {/* Left & Right fade masks */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-background to-transparent z-20"
         />
-      </motion.div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-background to-transparent z-20"
+        />
 
-      {/* Interactive Client Review / Feedback Modal */}
-      <ClientFeedbackModal
-        isOpen={feedbackModalOpen}
-        onClose={() => setFeedbackModalOpen(false)}
-        onReviewSubmitted={handleReviewSubmitted}
-      />
-    </motion.section>
+        {/* Continuous horizontal track */}
+        <div
+          className={`flex items-center gap-8 sm:gap-12 w-max px-8 ${
+            isReducedMotion ? "flex-wrap w-full justify-center" : ""
+          }`}
+          style={
+            isReducedMotion
+              ? undefined
+              : {
+                  animation: `marquee ${durationSec}s linear infinite`,
+                  animationPlayState: isPaused ? "paused" : "running",
+                  ["--gap" as string]: "3rem",
+                }
+          }
+        >
+          {trackItems.map(({ item, key }) => {
+            const isOpen = activeKey === key;
+            const ratingValue =
+              typeof item.rating === "number" ? item.rating : null;
+
+            return (
+              <div
+                key={key}
+                className="relative flex items-center gap-8 sm:gap-12 shrink-0"
+              >
+                <button
+                  type="button"
+                  onMouseEnter={() => setActiveKey(key)}
+                  onMouseLeave={() => setActiveKey(null)}
+                  onFocus={() => setActiveKey(key)}
+                  onBlur={() => setActiveKey(null)}
+                  onClick={() =>
+                    setActiveKey((prev) => (prev === key ? null : key))
+                  }
+                  aria-expanded={isOpen}
+                  className="group relative inline-flex items-center gap-3 py-2 px-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg transition-colors"
+                >
+                  {/* Name & optional company */}
+                  <span className="text-base sm:text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors whitespace-nowrap">
+                    {item.name}
+                  </span>
+
+                  {item.company && (
+                    <span className="text-xs font-mono text-muted-foreground whitespace-nowrap hidden sm:inline">
+                      {item.company}
+                    </span>
+                  )}
+
+                  {/* Compact Star Rating */}
+                  {ratingValue !== null && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-mono font-bold text-foreground shrink-0"
+                      aria-label={`${ratingValue} out of 5 stars`}
+                    >
+                      <Star
+                        className="size-3 fill-amber-400 text-amber-400"
+                        aria-hidden="true"
+                      />
+                      <span>{ratingValue.toFixed(1)}</span>
+                    </span>
+                  )}
+
+                  {/* Floating Quote Tooltip on Hover / Focus */}
+                  {isOpen && (
+                    <div
+                      role="tooltip"
+                      className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-72 sm:w-80 rounded-2xl border border-border bg-popover/95 backdrop-blur-xl p-4 shadow-2xl text-left pointer-events-none"
+                    >
+                      <p className="text-xs sm:text-sm text-popover-foreground leading-relaxed whitespace-normal">
+                        &ldquo;{item.message}&rdquo;
+                      </p>
+                      <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <div className="truncate">
+                          <span className="font-bold text-foreground">
+                            {item.name}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {" "}
+                            · {item.role}
+                          </span>
+                        </div>
+                        {item.project && (
+                          <span className="text-primary shrink-0">
+                            {item.project}
+                          </span>
+                        )}
+                      </div>
+                      {/* Caret */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-full left-1/2 -translate-x-1/2 -mt-px size-2.5 rotate-45 border-r border-b border-border bg-popover"
+                      />
+                    </div>
+                  )}
+                </button>
+
+                {/* Minimal separator dot */}
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-border shrink-0"
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 };
 

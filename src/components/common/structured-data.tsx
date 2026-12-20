@@ -1,92 +1,55 @@
-import { BASE_URL, OG_IMAGE } from "@/lib/constants";
+import { BASE_URL, OG_IMAGE, PUBLIC_TITLE } from "@/lib/constants";
 import { PERSONAL_DATA } from "@/data/resume-data";
 
 export default function StructuredData() {
-  const structuredData = {
+  const personJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: PERSONAL_DATA.name,
+    jobTitle: PUBLIC_TITLE,
     url: BASE_URL,
     image: OG_IMAGE,
-    description: PERSONAL_DATA.about,
-    jobTitle: PERSONAL_DATA.role,
-    email: PERSONAL_DATA.email,
-    telephone: PERSONAL_DATA.phone,
+    sameAs: [PERSONAL_DATA.socials.github, PERSONAL_DATA.socials.linkedin],
     address: {
       "@type": "PostalAddress",
-      addressLocality: PERSONAL_DATA.location,
-      addressCountry: "India",
+      addressLocality: "New Delhi",
+      addressCountry: "IN",
     },
-    sameAs: [
-      PERSONAL_DATA.socials.github,
-      PERSONAL_DATA.socials.linkedin,
-    ],
     knowsAbout: [
-      "Distributed Systems",
-      "Spring Boot",
       "Java",
+      "Spring Boot",
       "Microservices",
-      "Redis",
-      "RabbitMQ",
+      "Shopify",
+      "Liquid",
       "Next.js",
       "React",
       "TypeScript",
-      "Three.js",
-      "WebGL",
-      "GSAP",
-      "Generative AI",
       "Model Context Protocol (MCP)",
-      "Shopify Liquid",
-      "Supabase",
+      "AI Tooling",
     ],
   };
 
-  const websiteStructuredData = {
+  const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: `${PERSONAL_DATA.name} Portfolio`,
+    name: `${PERSONAL_DATA.name} — Portfolio`,
     url: BASE_URL,
-    description: PERSONAL_DATA.tagline,
+    description: `${PERSONAL_DATA.name} — ${PUBLIC_TITLE}`,
     author: {
       "@type": "Person",
       name: PERSONAL_DATA.name,
     },
   };
 
-  const organizationStructuredData = {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    name: `${PERSONAL_DATA.name} — Software & Creative Tech`,
-    image: `${BASE_URL}/md-red-logo.svg`,
-    "@id": BASE_URL,
-    url: BASE_URL,
-    email: PERSONAL_DATA.email,
-    telephone: PERSONAL_DATA.phone,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: PERSONAL_DATA.location,
-      addressCountry: "India",
-    },
-    priceRange: "$$",
-  };
-
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(websiteStructuredData),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationStructuredData),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
     </>
   );

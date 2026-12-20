@@ -27,7 +27,7 @@ interface ClientFeedbackModalProps {
 }
 
 const PROJECT_OPTIONS = [
-  "CarrotKart.live (E-Commerce)",
+  "Carrotkart (E-Commerce)",
   "LegalAssistant AI (Supabase & Docs)",
   "AI Interview Assistant (Streaming AI)",
   "NavvYug LMS (EdTech Platform)",
@@ -229,11 +229,10 @@ export const ClientFeedbackModal = ({
                           aria-label={`Rate ${star} star`}
                         >
                           <Star
-                            className={`size-5 transition-colors ${
-                              isFilled
+                            className={`size-5 transition-colors ${isFilled
                                 ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]"
                                 : "text-muted-foreground/30"
-                            }`}
+                              }`}
                           />
                         </button>
                       );

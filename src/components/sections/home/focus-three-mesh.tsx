@@ -96,7 +96,7 @@ export const FocusThreeMesh: React.FC<{ accentColor?: string }> = ({
 
     // Animation Loop
     let animId: number;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
       animId = requestAnimationFrame(animate);

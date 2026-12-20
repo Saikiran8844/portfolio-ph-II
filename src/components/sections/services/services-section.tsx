@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useEffect, useRef } from "react";
 import {
-  Code2,
   ShoppingBag,
   Bot,
   Share2,
@@ -18,265 +16,81 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpRight,
-  Filter,
-  Layers,
-  CheckCircle2,
 } from "lucide-react";
+import { VISIBLE_SERVICES, ServiceItem } from "@/data/services-data";
+import { useMotionPreference } from "@/providers/motion-provider";
 import CollabModal from "@/components/sections/home/collab-modal";
 
-// ── Types ──────────────────────────────────────────────────────────────────────
-interface ServiceItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  code: string;
-  badge: string;
-  color: string;
-  motifType:
-  | "planetary-orb"
-  | "mobius-loop"
-  | "synaptic-ai"
-  | "cart-core"
-  | "network-bridge"
-  | "radar-shield"
-  | "git-branch"
-  | "cloud-cube"
-  | "mobile-wireframe"
-  | "cipher-matrix"
-  | "speed-gauge"
-  | "turbine";
-}
+const padIndex = (index: number) => String(index + 1).padStart(2, "0");
 
-// ── 12 Specialized Services Roster ─────────────────────────────────────────────
-const SERVICES: ServiceItem[] = [
-  {
-    id: "full-stack-web-dev",
-    title: "Full-Stack Web Dev",
-    subtitle: "Enterprise cloud backends coupled with high-speed modern frontends",
-    code: "[FS.DEV.01]",
-    badge: "REACT 19 // NEXT.JS",
-    color: "#f59e0b", // Amber glow (matching reference)
-    motifType: "planetary-orb",
-  },
-  {
-    id: "shopify-builder",
-    title: "Shopify & E-Commerce",
-    subtitle: "Custom Liquid storefronts engineered for sub-second checkout conversion",
-    code: "[SHPFY.CRO.02]",
-    badge: "LIQUID // STOREFRONT",
-    color: "#10b981", // Emerald
-    motifType: "cart-core",
-  },
-  {
-    id: "prompt-engineering-ai",
-    title: "Prompt Engineering & AI",
-    subtitle: "Agentic LLM workflows, Model Context Protocol (MCP), and prompt tuning",
-    code: "[AI.PROMPT.03]",
-    badge: "GEMINI // CLAUDE // GPT",
-    color: "#8b5cf6", // Violet
-    motifType: "synaptic-ai",
-  },
-  {
-    id: "influencer-marketing-bridge",
-    title: "Influencer Marketing & Brand Bridge",
-    subtitle: "Strategic catalyst connecting ambitious tech brands with creator communities",
-    code: "[INFL.BRDG.04]",
-    badge: "SOCIAL // AUDIENCE REACH",
-    color: "#f43f5e", // Rose
-    motifType: "network-bridge",
-  },
-  {
-    id: "technical-consulting-freelance",
-    title: "Technical Consulting & Sprints",
-    subtitle: "Turnkey software delivery, architectural roadmaps, and code health audits",
-    code: "[CONS.SPRINT.05]",
-    badge: "CONSULTING // FREELANCE",
-    color: "#06b6d4", // Cyan
-    motifType: "radar-shield",
-  },
-  {
-    id: "open-source-developer",
-    title: "Open Source Tooling",
-    subtitle: "Reusable developer CLI utilities, libraries, and public GitHub packages",
-    code: "[OSS.TOOL.06]",
-    badge: "OPEN SOURCE // GITHUB",
-    color: "#eab308", // Golden Yellow
-    motifType: "git-branch",
-  },
-  {
-    id: "microservices-cloud-backend",
-    title: "Microservices & Cloud Backend",
-    subtitle: "High-throughput Java 21 & Spring Boot services with RabbitMQ event queues",
-    code: "[MSVC.CLD.07]",
-    badge: "SPRING BOOT // DOCKER",
-    color: "#6366f1", // Indigo
-    motifType: "cloud-cube",
-  },
-  {
-    id: "mobile-app-engineering",
-    title: "Mobile App Development",
-    subtitle: "Cross-platform Flutter & React Native interfaces with native telemetry",
-    code: "[MOBL.DEV.08]",
-    badge: "FLUTTER // CROSS-PLATFORM",
-    color: "#14b8a6", // Teal
-    motifType: "mobile-wireframe",
-  },
-  {
-    id: "creative-webgl-3d-motion",
-    title: "Creative WebGL & 3D Motion",
-    subtitle: "High-frame-rate Three.js, WebGL shader pipelines, and kinetic GSAP rigs",
-    code: "[GL.3DMOT.09]",
-    badge: "THREE.JS // WEBGL",
-    color: "#f97316", // Bright Orange (like reference mobius)
-    motifType: "mobius-loop",
-  },
-  {
-    id: "database-security-architecture",
-    title: "Database Security & RLS",
-    subtitle: "Postgres Row-Level Security, Supabase schemas, and Redis caching topologies",
-    code: "[SEC.DB.10]",
-    badge: "POSTGRES // RLS MATRIX",
-    color: "#ef4444", // Red
-    motifType: "cipher-matrix",
-  },
-  {
-    id: "performance-core-web-vitals",
-    title: "Core Web Vitals & Speed",
-    subtitle: "Sub-second FCP optimization, edge caching, and perfect 100/100 Lighthouse audits",
-    code: "[PERF.VITL.11]",
-    badge: "SUB-SECOND FCP // SEO",
-    color: "#22c55e", // Bright Green
-    motifType: "speed-gauge",
-  },
-  {
-    id: "developer-automation-tooling",
-    title: "Developer Automation & CI/CD",
-    subtitle: "Autonomous testing suites, Playwright headless runs, and webhook automation",
-    code: "[AUTO.BOT.12]",
-    badge: "PLAYWRIGHT // CI/CD",
-    color: "#a855f7", // Purple
-    motifType: "turbine",
-  },
-];
-
-// ── Minimal High-End Cyber Visual Motifs inside Cards ──────────────────────────
 const ServiceMotif = ({
   type,
   color,
   isActive,
+  reduced,
 }: {
   type: ServiceItem["motifType"];
   color: string;
   isActive: boolean;
+  reduced: boolean;
 }) => {
-  if (type === "planetary-orb") {
-    // Glowing planetary orb with atmospheric color bands
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center overflow-hidden my-auto">
-        <div
-          className="absolute inset-0 rounded-full"
-          style={{
-            background: `radial-gradient(circle at 40% 35%, #fff 0%, ${color} 40%, #000 90%)`,
-            boxShadow: isActive
-              ? `0 0 20px ${color}99, inset 0 0 12px ${color}`
-              : `0 0 8px ${color}44`,
-          }}
-        />
-        <motion.div
-          animate={{ x: [-10, 10, -10] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute inset-0 opacity-70 mix-blend-overlay pointer-events-none"
-          style={{
-            backgroundImage: `linear-gradient(to bottom, transparent 20%, rgba(255,255,255,0.8) 35%, rgba(0,0,0,0.6) 50%, rgba(255,200,100,0.8) 70%, transparent 85%)`,
-          }}
-        />
-      </div>
-    );
-  }
+  const spinClass = reduced ? "" : "animate-[spin_14s_linear_infinite]";
 
-  if (type === "mobius-loop") {
-    // Glowing mobius loop / infinity ribbon
+  if (type === "planetary-orb") {
     return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center"
-        >
-          <div
-            className="absolute inset-0 rounded-full border-2 border-dashed"
-            style={{
-              borderColor: color,
-              boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-            }}
-          />
-          <div
-            className="w-8 h-8 rounded-full border border-border animate-pulse"
-            style={{ borderColor: color }}
-          />
-          <Sparkles
-            className="absolute size-4 text-foreground dark:text-white"
-            style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-          />
-        </motion.div>
+      <div className="relative w-14 h-14 rounded-full flex items-center justify-center my-auto">
+        <div
+          aria-hidden="true"
+          className={`absolute -inset-1 rounded-full border border-dashed opacity-60 ${spinClass}`}
+          style={{ borderColor: color }}
+        />
+        <div
+          className="relative w-12 h-12 rounded-full"
+          style={{
+            background: `radial-gradient(circle at 38% 32%, #fff 0%, ${color} 42%, #000 92%)`,
+            boxShadow: isActive
+              ? `0 0 24px ${color}99, inset 0 0 12px ${color}`
+              : `0 0 12px ${color}55`,
+          }}
+        />
       </div>
     );
   }
 
   if (type === "synaptic-ai") {
     return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
+      <div className="relative w-14 h-14 flex items-center justify-center my-auto">
         <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative"
+          aria-hidden="true"
+          className={`absolute inset-0 rounded-full border border-dashed ${spinClass}`}
           style={{
-            background: `radial-gradient(circle, ${color}44 0%, transparent 70%)`,
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
+            background: `radial-gradient(circle, ${color}33 0%, transparent 72%)`,
+            borderColor: color,
           }}
-        >
-          <motion.div
-            animate={{ scale: [1, 1.15, 1], rotate: [0, 180, 360] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute inset-0 rounded-full border border-dashed"
-            style={{ borderColor: color }}
-          />
-          <Bot className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-        </div>
+        />
+        <Bot className="size-6 relative z-10" style={{ color }} />
       </div>
     );
   }
 
   if (type === "cart-core") {
     return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
+      <div className="relative w-14 h-14 flex items-center justify-center my-auto">
         <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center relative border border-border/60 bg-muted/70 dark:bg-black/40 backdrop-blur-md"
+          aria-hidden="true"
+          className={`absolute inset-0 rounded-xl border border-dashed opacity-60 ${
+            reduced ? "" : "animate-[spin_18s_linear_infinite]"
+          }`}
+          style={{ borderColor: color }}
+        />
+        <div
+          className="relative w-12 h-12 rounded-xl flex items-center justify-center border bg-muted/70 dark:bg-black/45"
           style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
             borderColor: color,
+            boxShadow: isActive ? `0 0 20px ${color}66` : `0 0 8px ${color}25`,
           }}
         >
-          <motion.div
-            animate={{ y: [-2, 2, -2] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <ShoppingBag className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-          </motion.div>
-        </div>
-      </div>
-    );
-  }
-
-  if (type === "network-bridge") {
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <div className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 rounded-full border border-dashed"
-            style={{ borderColor: color }}
-          />
-          <Share2 className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
+          <ShoppingBag className="size-6" style={{ color }} />
         </div>
       </div>
     );
@@ -284,31 +98,20 @@ const ServiceMotif = ({
 
   if (type === "cloud-cube") {
     return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
+      <div className="relative w-14 h-14 flex items-center justify-center my-auto">
         <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center relative bg-muted/70 dark:bg-black/50 border border-border/60"
+          aria-hidden="true"
+          className={`absolute inset-0 rounded-full border border-dashed opacity-50 ${spinClass}`}
+          style={{ borderColor: color }}
+        />
+        <div
+          className="relative w-12 h-12 rounded-xl flex items-center justify-center border bg-muted/70 dark:bg-black/50"
           style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
             borderColor: color,
+            boxShadow: isActive ? `0 0 20px ${color}66` : `0 0 8px ${color}25`,
           }}
         >
-          <Server className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-        </div>
-      </div>
-    );
-  }
-
-  if (type === "cipher-matrix") {
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative border border-border/60 bg-muted/70 dark:bg-black/40"
-          style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-            borderColor: color,
-          }}
-        >
-          <Shield className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
+          <Server className="size-6" style={{ color }} />
         </div>
       </div>
     );
@@ -316,114 +119,62 @@ const ServiceMotif = ({
 
   if (type === "speed-gauge") {
     return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
+      <div className="relative w-14 h-14 flex items-center justify-center my-auto">
         <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative border border-border/60 bg-muted/70 dark:bg-black/40"
+          aria-hidden="true"
+          className={`absolute inset-0 rounded-full border border-dashed opacity-65 ${
+            reduced ? "" : "animate-[spin_10s_linear_infinite]"
+          }`}
+          style={{ borderColor: color }}
+        />
+        <div
+          className="relative w-12 h-12 rounded-full flex items-center justify-center border bg-muted/70 dark:bg-black/45"
           style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
             borderColor: color,
+            boxShadow: isActive ? `0 0 20px ${color}66` : `0 0 8px ${color}25`,
           }}
         >
-          <Gauge className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
+          <Gauge className="size-6" style={{ color }} />
         </div>
       </div>
     );
   }
 
-  if (type === "mobile-wireframe") {
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <div
-          className="w-10 h-13 rounded-lg flex items-center justify-center relative border-2 bg-muted/70 dark:bg-black/40"
-          style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-            borderColor: color,
-          }}
-        >
-          <Smartphone className="size-5 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-        </div>
-      </div>
-    );
-  }
+  const icons: Record<string, React.ReactNode> = {
+    "mobius-loop": <Sparkles className="size-6" style={{ color }} />,
+    "network-bridge": <Share2 className="size-6" style={{ color }} />,
+    "cipher-matrix": <Shield className="size-6" style={{ color }} />,
+    "mobile-wireframe": <Smartphone className="size-6" style={{ color }} />,
+    "git-branch": <GitBranch className="size-6" style={{ color }} />,
+    "radar-shield": <Briefcase className="size-6" style={{ color }} />,
+  };
 
-  if (type === "git-branch") {
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative bg-muted/70 dark:bg-black/40 border border-border/60"
-          style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-            borderColor: color,
-          }}
-        >
-          <GitBranch className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-        </div>
-      </div>
-    );
-  }
-
-  if (type === "radar-shield") {
-    return (
-      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-        <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative bg-muted/70 dark:bg-black/40 border border-border/60"
-          style={{
-            boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-            borderColor: color,
-          }}
-        >
-          <Briefcase className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-        </div>
-      </div>
-    );
-  }
-
-  // Turbine default
-  return (
-    <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-auto">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative border border-dashed"
-        style={{
-          boxShadow: isActive ? `0 0 16px ${color}88` : `none`,
-          borderColor: color,
-        }}
-      >
-        <Cpu className="size-5 sm:size-6 text-foreground dark:text-white" style={{ filter: `drop-shadow(0 0 8px ${color})` }} />
-      </motion.div>
-    </div>
-  );
+  return icons[type] || <Cpu className="size-6" style={{ color }} />;
 };
 
-// ── Main Architectural Services Section ─────────────────────────────────────────
 export const ServicesSection: React.FC = () => {
+  const { isReducedMotion } = useMotionPreference();
   const [currentAngle, setCurrentAngle] = useState(0);
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [isCollabOpen, setIsCollabOpen] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
-  const [holdProgress, setHoldProgress] = useState(0); // 0 to 100%
+  const [isStageHovered, setIsStageHovered] = useState(false);
+  const [isCollabOpen, setIsCollabOpen] = useState(false);
+  const [ellipseSize, setEllipseSize] = useState({ rx: 380, rz: 165 });
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const startAngleRef = useRef(0);
 
-  const total = SERVICES.length;
-  const angleStep = 360 / total; // 30 deg for 12 cards
-
-  // Dynamic wide elliptical dimensions
-  const [ellipseSize, setEllipseSize] = useState({ rx: 480, rz: 210 });
+  const services = VISIBLE_SERVICES;
+  const total = services.length;
+  const angleStep = 360 / total;
 
   useEffect(() => {
     const handleResize = () => {
-      if (typeof window !== "undefined") {
-        if (window.innerWidth < 640) {
-          setEllipseSize({ rx: 260, rz: 130 });
-        } else if (window.innerWidth < 1024) {
-          setEllipseSize({ rx: 380, rz: 170 });
-        } else {
-          setEllipseSize({ rx: 480, rz: 210 });
-        }
+      if (window.innerWidth < 640) {
+        setEllipseSize({ rx: 145, rz: 85 });
+      } else if (window.innerWidth < 1024) {
+        setEllipseSize({ rx: 270, rz: 130 });
+      } else {
+        setEllipseSize({ rx: 380, rz: 165 });
       }
     };
     handleResize();
@@ -431,72 +182,42 @@ export const ServicesSection: React.FC = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Synchronize selected index whenever angle changes
-  useEffect(() => {
-    // Normalizing angle to find active card facing forward (0 deg)
-    const normalized = ((-currentAngle % 360) + 360) % 360;
-    const closestIdx = Math.round(normalized / angleStep) % total;
-    setSelectedIdx(closestIdx);
-  }, [currentAngle, angleStep, total]);
+  // Derived directly during render — avoids setState-inside-useEffect loop
+  const normalizedAngle = ((-currentAngle % 360) + 360) % 360;
+  const selectedIdx = Math.round(normalizedAngle / angleStep) % total;
 
-  // Select card by index (rotates card to front center)
+  // Smooth continuous auto-rotation; pauses on hover, drag, focus, or reduced motion
+  useEffect(() => {
+    if (isReducedMotion || isStageHovered) return;
+
+    const degPerSecond = 9;
+    const intervalMs = 32;
+    const step = (degPerSecond * intervalMs) / 1000;
+
+    const timer = globalThis.setInterval(() => {
+      if (!isDraggingRef.current) {
+        setCurrentAngle((prev) => prev - step);
+      }
+    }, intervalMs);
+
+    return () => globalThis.clearInterval(timer);
+  }, [isReducedMotion, isStageHovered]);
+
   const selectCard = (index: number) => {
-    setHoldProgress(0);
     const targetAngle = -index * angleStep;
-    // Find shortest rotational path
     let diff = (targetAngle - currentAngle) % 360;
     if (diff > 180) diff -= 360;
     if (diff < -180) diff += 360;
-
     setCurrentAngle((prev) => prev + diff);
   };
 
-  const nextCard = () => {
-    setHoldProgress(0);
-    const nextIdx = (selectedIdx + 1) % total;
-    selectCard(nextIdx);
-  };
+  const nextCard = () => selectCard((selectedIdx + 1) % total);
+  const prevCard = () => selectCard((selectedIdx - 1 + total) % total);
 
-  const prevCard = () => {
-    setHoldProgress(0);
-    const prevIdx = (selectedIdx - 1 + total) % total;
-    selectCard(prevIdx);
-  };
-
-  // Auto-scroll on hover: 5-second hold per card
-  useEffect(() => {
-    if (!isHovered) {
-      setHoldProgress(0);
-      return;
-    }
-
-    const intervalTime = 50; // ms
-    const totalHoldTime = 5000; // 5000ms = 5 sec hold
-    const step = (intervalTime / totalHoldTime) * 100;
-
-    const timer = setInterval(() => {
-      // Pause countdown if user is actively dragging
-      if (isDraggingRef.current) return;
-
-      setHoldProgress((prev) => {
-        if (prev + step >= 100) {
-          // Auto-advance to next card
-          setCurrentAngle((curr) => curr - angleStep);
-          return 0;
-        }
-        return prev + step;
-      });
-    }, intervalTime);
-
-    return () => clearInterval(timer);
-  }, [isHovered, angleStep, total]);
-
-  // Drag & Scroll Touch Handlers
   const handlePointerDown = (e: React.PointerEvent) => {
     isDraggingRef.current = true;
     startXRef.current = e.clientX;
     startAngleRef.current = currentAngle;
-    setHoldProgress(0);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -508,364 +229,205 @@ export const ServicesSection: React.FC = () => {
   const handlePointerUp = () => {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
-    // Snap to closest card
     const normalized = ((-currentAngle % 360) + 360) % 360;
     const closestIdx = Math.round(normalized / angleStep) % total;
     selectCard(closestIdx);
   };
 
-  // Wheel scroll interaction
-  const handleWheel = (e: React.WheelEvent) => {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      // Horizontal trackpad swipe
-      setCurrentAngle((prev) => prev - e.deltaX * 0.2);
-    }
-  };
-
-  const activeService = SERVICES[selectedIdx] || SERVICES[0];
+  const activeService = services[selectedIdx] || services[0];
 
   return (
     <section
       id="services"
-      className="relative w-full py-14 sm:py-20 px-4 sm:px-8 lg:px-16 bg-background text-foreground overflow-hidden select-none transition-colors duration-300 scroll-mt-24"
+      className="relative w-full py-16 sm:py-24 px-4 sm:px-8 lg:px-16 bg-background text-foreground overflow-hidden transition-colors duration-300 scroll-mt-24"
     >
-      {/* ── Keyframe Animations for Wave Shape on Hovered Card ── */}
-      <style>{`
-        @keyframes waveShapeMorph {
-          0%, 100% {
-            border-radius: 40px 18px 45px 20px / 22px 45px 20px 42px;
-            transform: translateY(-10px) scale(1.07);
-          }
-          33% {
-            border-radius: 20px 45px 22px 42px / 42px 20px 45px 22px;
-            transform: translateY(-14px) scale(1.09) rotateZ(1deg);
-          }
-          66% {
-            border-radius: 45px 22px 40px 24px / 24px 42px 22px 45px;
-            transform: translateY(-8px) scale(1.08) rotateZ(-1deg);
-          }
-        }
-      `}</style>
-
-      {/* ── Background Cyber Stage & Overhead Ambient Glow ── */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-30 dark:opacity-20 [background-image:linear-gradient(to_right,rgba(0,0,0,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.07)_1px,transparent_1px)] dark:[background-image:linear-gradient(to_right,rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.07)_1px,transparent_1px)]"
-        style={{
-          backgroundSize: "60px 60px",
-        }}
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none opacity-25 dark:opacity-15 [background-image:linear-gradient(to_right,rgba(0,0,0,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.06)_1px,transparent_1px)] dark:[background-image:linear-gradient(to_right,rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.06)_1px,transparent_1px)]"
+        style={{ backgroundSize: "60px 60px" }}
       />
 
+      {/* Ambient color halo synced to active service */}
       <div
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] pointer-events-none rounded-full blur-[140px] opacity-25 dark:opacity-30 transition-colors duration-700"
+        aria-hidden="true"
+        className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[560px] h-[280px] rounded-full blur-[130px] opacity-25 pointer-events-none transition-colors duration-700"
         style={{ background: activeService.color }}
       />
 
-      {/* ── Section Header ── */}
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-4 relative z-20">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-amber-500 uppercase tracking-widest mb-2 font-bold">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Architecture &amp; Core Capabilities</span>
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-5">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs font-mono text-primary uppercase tracking-widest mb-2 font-bold">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Capabilities Backed by Shipped Work</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
+              Services{" "}
+              <span className="text-muted-foreground font-light">
+                &amp; Solutions.
+              </span>
+            </h2>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-foreground">
-            Services <span className="text-muted-foreground font-light">&amp; Solutions.</span>
-          </h2>
-        </div>
 
-        <p className="max-w-sm text-xs font-mono text-muted-foreground leading-relaxed">
-          Wide 3D Elliptical Carousel: Hover any card to see it transform into an undulating wave shape. Auto-scrolls with a 5-second hold.
-        </p>
-      </div>
-
-      {/* ── 3D WIDE ELLIPTICAL CAROUSEL STAGE ── */}
-      <div
-        className="relative w-full h-[380px] sm:h-[430px] flex items-center justify-center cursor-grab active:cursor-grabbing my-2 sm:my-4 overflow-hidden"
-        onPointerEnter={() => setIsHovered(true)}
-        onPointerLeave={() => {
-          setIsHovered(false);
-          setHoldProgress(0);
-          setHoveredCardIdx(null);
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
-        style={{
-          perspective: "1200px",
-          perspectiveOrigin: "50% 50%",
-        }}
-      >
-        {/* Subtle Auto-scroll 5s Hold Indicator Badge on Stage */}
-        {isHovered && (
-          <div className="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1 rounded-full bg-card/90 dark:bg-black/80 border border-border dark:border-white/20 backdrop-blur-md text-[10px] font-mono text-foreground/80 dark:text-white/80 pointer-events-none transition-all duration-300 shadow-md">
-            <span
-              className="inline-block size-1.5 rounded-full animate-ping"
-              style={{ backgroundColor: activeService.color }}
-            />
-            <span className="hidden font-semibold text-foreground/90 dark:text-white/90">Auto-scrolling: 5s hold</span>
-            <span className="hidden font-bold px-1.5 py-0.5 rounded bg-muted dark:bg-white/10" style={{ color: activeService.color }}>
-              {(5 - (holdProgress / 100) * 5).toFixed(1)}s
-            </span>
-          </div>
-        )}
-
-        {/* 3D Wide Elliptical Container */}
-        <div
-          className="relative w-full h-full flex items-center justify-center"
-          style={{
-            transformStyle: "preserve-3d",
-          }}
-        >
-          {SERVICES.map((service, idx) => {
-            // Calculate rotational position on the WIDE ELLIPSE
-            const angle = idx * angleStep + currentAngle;
-            const rad = (angle * Math.PI) / 180;
-            const x = ellipseSize.rx * Math.sin(rad);
-            const z = ellipseSize.rz * Math.cos(rad);
-
-            // Angle facing outward perpendicular to the ellipse
-            const cardAngleY = -Math.atan2(
-              ellipseSize.rx * Math.sin(rad),
-              ellipseSize.rz * Math.cos(rad)
-            ) * (180 / Math.PI);
-
-            const normalized = ((angle % 360) + 360) % 360;
-            const diff = normalized > 180 ? normalized - 360 : normalized;
-            const absDiff = Math.abs(diff);
-            const isFront = absDiff < 16;
-
-            const zRatio = (z + ellipseSize.rz) / (2 * ellipseSize.rz); // 0 (back) to 1 (front)
-            const scale = 0.74 + 0.31 * zRatio;
-            const opacity = Math.max(0.2, 0.3 + 0.7 * zRatio);
-
-            const isWaveShape = hoveredCardIdx === idx;
-
-            return (
-              <div
-                key={service.id}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  selectCard(idx);
-                }}
-                onMouseEnter={() => setHoveredCardIdx(idx)}
-                onMouseLeave={() => setHoveredCardIdx(null)}
-                className="absolute w-36 sm:w-44 h-56 sm:h-64 cursor-pointer select-none"
-                style={{
-                  transform: `translate3d(${x.toFixed(1)}px, 0px, ${z.toFixed(1)}px) rotateY(${cardAngleY.toFixed(1)}deg) scale(${scale.toFixed(3)})`,
-                  transformStyle: "preserve-3d",
-                  zIndex: Math.round(500 + z),
-                  opacity: opacity,
-                  transition: isDraggingRef.current
-                    ? "none"
-                    : "transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease",
-                }}
-              >
-                {/* ── Card Body (Transforms to Wave Shape ONLY When Hovered) ── */}
-                <div
-                  className={`w-full h-full p-3.5 sm:p-4 flex flex-col justify-between transition-all duration-300 relative overflow-hidden bg-card/95 dark:bg-zinc-950/90 text-card-foreground backdrop-blur-xl shadow-lg ${
-                    isWaveShape ? "" : "rounded-2xl sm:rounded-3xl"
-                  }`}
-                  style={{
-                    border: isWaveShape || isFront
-                      ? `2px solid ${service.color}`
-                      : `1.5px solid ${service.color}66`,
-                    boxShadow: isWaveShape
-                      ? `0 0 35px ${service.color}bb, inset 0 0 16px ${service.color}33, 0 12px 28px rgba(0,0,0,0.14)`
-                      : isFront
-                        ? `0 0 24px ${service.color}66, inset 0 0 10px ${service.color}22, 0 8px 22px rgba(0,0,0,0.1)`
-                        : `0 0 10px ${service.color}20, 0 4px 14px rgba(0,0,0,0.06)`,
-                    // ONLY the hovered card becomes the wave shape!
-                    animation: isWaveShape ? "waveShapeMorph 3s ease-in-out infinite" : "none",
-                    transformOrigin: "center bottom",
-                  }}
-                >
-                  {/* Liquid Wave Ripple overlay on hovered card */}
-                  {isWaveShape && (
-                    <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[inherit] z-0">
-                      <div
-                        className="absolute inset-0 opacity-20"
-                        style={{
-                          background: `radial-gradient(ellipse at center, ${service.color}, transparent 70%)`,
-                        }}
-                      />
-                      <svg
-                        viewBox="0 0 200 100"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="absolute -bottom-2 inset-x-0 w-full h-24 opacity-35"
-                        preserveAspectRatio="none"
-                      >
-                        <motion.path
-                          d="M 0 50 Q 50 25, 100 50 T 200 50 L 200 100 L 0 100 Z"
-                          fill={service.color}
-                          animate={{
-                            d: [
-                              "M 0 50 Q 50 25, 100 50 T 200 50 L 200 100 L 0 100 Z",
-                              "M 0 40 Q 50 65, 100 40 T 200 40 L 200 100 L 0 100 Z",
-                              "M 0 50 Q 50 25, 100 50 T 200 50 L 200 100 L 0 100 Z",
-                            ],
-                          }}
-                          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                        />
-                      </svg>
-                    </div>
-                  )}
-
-                  {/* 5-second Hold Progress Bar (when hovered & is front active card) */}
-                  {isFront && (
-                    <div className="absolute top-0 inset-x-0 h-1 bg-muted dark:bg-white/10 overflow-hidden z-20">
-                      <div
-                        className="h-full"
-                        style={{
-                          width: isHovered ? `${holdProgress}%` : "0%",
-                          backgroundColor: service.color,
-                          boxShadow: `0 0 10px ${service.color}`,
-                          transition: isHovered ? "width 50ms linear" : "none",
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {/* Neon Glowing Perimeter Rim Light in that card's unique color */}
-                  <div
-                    className={`absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500 ${
-                      isWaveShape || isFront ? "opacity-45 animate-pulse" : "opacity-15 group-hover:opacity-35"
-                    }`}
-                    style={{
-                      boxShadow: `inset 0 0 16px ${service.color}`,
-                    }}
-                  />
-
-                  {/* Minimal Card Header */}
-                  <div className="relative z-10 flex items-center justify-between text-[9px] font-mono">
-                    <span className="text-foreground/70 dark:text-white/60 font-bold tracking-wider">
-                      {service.code}
-                    </span>
-                    <span
-                      className="px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold tracking-widest"
-                      style={{
-                        backgroundColor: `${service.color}20`,
-                        color: service.color,
-                        border: `1px solid ${service.color}66`,
-                      }}
-                    >
-                      {isFront ? (isHovered ? `${(5 - (holdProgress / 100) * 5).toFixed(1)}s` : "ACTIVE") : "0" + (idx + 1)}
-                    </span>
-                  </div>
-
-                  {/* Center High-End Geometric Cyber Motif */}
-                  <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto">
-                    <ServiceMotif
-                      type={service.motifType}
-                      color={service.color}
-                      isActive={isFront}
-                    />
-                  </div>
-
-                  {/* Minimal Card Footer */}
-                  <div className="relative z-10 pt-2 border-t border-border/60 dark:border-white/10 flex items-center justify-between text-[10px] sm:text-[11px] font-mono">
-                    <span className="text-foreground dark:text-white/90 font-bold truncate max-w-[105px] sm:max-w-[125px]">
-                      {service.title}
-                    </span>
-                    <ArrowUpRight
-                      className="size-3.5 transition-transform group-hover:translate-x-0.5 shrink-0"
-                      style={{ color: service.color }}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* ── Floor Transition Beneath the Carousel ── */}
-        <div
-          className="absolute bottom-0 inset-x-0 h-20 pointer-events-none z-10 bg-gradient-to-t from-background via-background/60 to-transparent backdrop-blur-[2px]"
-        />
-      </div>
-
-      {/* ── Bottom Editorial Display & Controls ── */}
-      <div className="max-w-7xl mx-auto pt-5 border-t border-border flex flex-col md:flex-row md:items-end justify-between gap-5 relative z-20">
-        {/* Left: Prominent Editorial Title & Snappy One-Liner */}
-        <div className="max-w-xl">
-          <div className="flex items-baseline gap-2">
-            <span
-              className="text-2xl sm:text-4xl font-light select-none"
-              style={{ color: activeService.color }}
-            >
-              ↳
-            </span>
-            <h3 className="text-2xl sm:text-4xl font-serif tracking-tight text-foreground font-bold">
-              {activeService.title}
-            </h3>
-          </div>
-          <p className="text-xs sm:text-sm font-mono text-muted-foreground uppercase tracking-wider mt-2 pl-7 font-light">
-            {activeService.subtitle}
+          <p className="max-w-sm text-xs font-mono text-muted-foreground leading-relaxed">
+            Drag, click any card, or use the controls to rotate through five
+            focused services backed by production work.
           </p>
         </div>
 
-        {/* Center/Right: Interactive Scrubber Ruler & Inquire CTA */}
-        <div className="flex flex-wrap items-center gap-4">
-          {/* Arrow Step Buttons */}
-          <div className="flex items-center gap-1.5">
+        {/* 3D Elliptical Carousel Stage */}
+        <div
+          className="relative w-full h-[360px] sm:h-[390px] flex items-center justify-center cursor-grab active:cursor-grabbing my-2 overflow-hidden"
+          onPointerEnter={() => setIsStageHovered(true)}
+          onPointerLeave={() => {
+            setIsStageHovered(false);
+            setHoveredCardIdx(null);
+          }}
+          onFocusCapture={() => setIsStageHovered(true)}
+          onBlurCapture={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setIsStageHovered(false);
+            }
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            perspective: "1200px",
+            perspectiveOrigin: "50% 50%",
+          }}
+        >
+          <div
+            className="relative w-full h-full flex items-center justify-center"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {services.map((service, idx) => {
+              const angle = idx * angleStep + currentAngle;
+              const rad = (angle * Math.PI) / 180;
+              const x = ellipseSize.rx * Math.sin(rad);
+              const z = ellipseSize.rz * Math.cos(rad);
+              const cardAngleY =
+                -Math.atan2(
+                  ellipseSize.rx * Math.sin(rad),
+                  ellipseSize.rz * Math.cos(rad)
+                ) *
+                (180 / Math.PI);
+
+              const normalized = ((angle % 360) + 360) % 360;
+              const diff = normalized > 180 ? normalized - 360 : normalized;
+              const isFront = Math.abs(diff) < 20;
+              const zRatio = (z + ellipseSize.rz) / (2 * ellipseSize.rz);
+              const scale = 0.78 + 0.25 * zRatio;
+              const opacity = Math.max(0.28, 0.35 + 0.65 * zRatio);
+              const isWave = hoveredCardIdx === idx && !isReducedMotion;
+
+              return (
+                <button
+                  type="button"
+                  key={service.id}
+                  onMouseEnter={() => setHoveredCardIdx(idx)}
+                  onMouseLeave={() => setHoveredCardIdx(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    selectCard(idx);
+                  }}
+                  className={`absolute w-40 sm:w-48 h-56 sm:h-64 cursor-pointer text-left p-4 flex flex-col justify-between bg-card/95 border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    isWave ? "" : "rounded-2xl"
+                  }`}
+                  style={{
+                    transform: `translate3d(${x.toFixed(1)}px, ${
+                      isWave ? "-10px" : "0px"
+                    }, ${z.toFixed(1)}px) rotateY(${cardAngleY.toFixed(
+                      1
+                    )}deg) scale(${(scale * (isWave ? 1.06 : 1)).toFixed(3)})`,
+                    zIndex: Math.round(500 + z),
+                    opacity,
+                    borderColor:
+                      isWave || isFront ? service.color : `${service.color}55`,
+                    boxShadow: isWave
+                      ? `0 0 36px ${service.color}aa, inset 0 0 18px ${service.color}33`
+                      : isFront
+                      ? `0 0 24px ${service.color}66`
+                      : "0 6px 18px rgba(0,0,0,0.08)",
+                    animation: isWave
+                      ? "gsapWaveMorph 3s ease-in-out infinite"
+                      : undefined,
+                  }}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-mono">
+                    <span className="text-muted-foreground font-bold">
+                      {service.code}
+                    </span>
+                    <span className="font-bold text-foreground">
+                      {padIndex(idx)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center flex-1">
+                    <ServiceMotif
+                      type={service.motifType}
+                      color={service.color}
+                      isActive={isFront || isWave}
+                      reduced={isReducedMotion}
+                    />
+                  </div>
+                  <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="font-bold text-foreground leading-snug">
+                      {service.title}
+                    </span>
+                    <ArrowUpRight
+                      className="size-3.5 shrink-0"
+                      style={{ color: service.color }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom Active Service Info & Controls */}
+        <div className="pt-5 border-t border-border flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="max-w-xl">
+            <h3 className="text-2xl sm:text-3xl font-bold text-foreground">
+              {activeService.title}
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              {activeService.subtitle}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             <button
+              type="button"
               onClick={prevCard}
-              className="p-2.5 rounded-full border border-border bg-card/80 hover:bg-card text-foreground shadow-sm hover:shadow transition-all cursor-pointer active:scale-95"
-              title="Previous Service"
+              aria-label="Previous service"
+              className="p-2.5 rounded-full border border-border bg-card hover:bg-muted text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeft className="size-4" />
             </button>
+            <span className="font-mono text-xs text-muted-foreground px-2">
+              {padIndex(selectedIdx)} / {padIndex(total - 1)}
+            </span>
             <button
+              type="button"
               onClick={nextCard}
-              className="p-2.5 rounded-full border border-border bg-card/80 hover:bg-card text-foreground shadow-sm hover:shadow transition-all cursor-pointer active:scale-95"
-              title="Next Service"
+              aria-label="Next service"
+              className="p-2.5 rounded-full border border-border bg-card hover:bg-muted text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRight className="size-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setIsCollabOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-mono font-bold bg-primary text-primary-foreground cursor-pointer hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>Inquire Service</span>
+              <ArrowUpRight className="size-3.5" />
+            </button>
           </div>
-
-          {/* Interactive Index Scrubber Ruler */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/80 border border-border text-xs font-mono text-muted-foreground shadow-sm">
-            <span className="font-bold text-foreground">
-              {String(selectedIdx + 1).padStart(2, "0")}
-            </span>
-            <div className="flex items-center gap-[3px] px-1">
-              {SERVICES.map((s, i) => (
-                <div
-                  key={s.id}
-                  onClick={() => selectCard(i)}
-                  className={`cursor-pointer transition-all ${
-                    i === selectedIdx
-                      ? "w-2 h-4 rounded-full shadow-[0_0_10px_currentColor]"
-                      : "w-[2px] h-2.5 bg-muted-foreground/30 hover:bg-foreground/60"
-                  }`}
-                  style={{
-                    backgroundColor: i === selectedIdx ? s.color : undefined,
-                    color: s.color,
-                  }}
-                />
-              ))}
-            </div>
-            <span>{String(total).padStart(2, "0")}</span>
-          </div>
-
-          {/* Inquire Action Button (Opens Collab Modal) */}
-          <button
-            onClick={() => setIsCollabOpen(true)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-mono font-bold text-black transition-all cursor-pointer shadow-lg active:scale-95"
-            style={{
-              backgroundColor: activeService.color,
-              boxShadow: `0 0 25px ${activeService.color}66`,
-            }}
-          >
-            <span>Inquire Service</span>
-            <ArrowUpRight className="size-3.5" />
-          </button>
         </div>
       </div>
 
-      {/* Interactive Collaboration Modal */}
       <CollabModal
         isOpen={isCollabOpen}
         onClose={() => setIsCollabOpen(false)}

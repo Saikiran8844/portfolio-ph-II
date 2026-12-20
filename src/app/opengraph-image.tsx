@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
+import { BASE_URL, PUBLIC_TITLE } from "@/lib/constants";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
-export const alt = "Saikiran Nannapaneni — Software Engineer & Creative Technologist";
+export const alt = `Saikiran Nannapaneni — ${PUBLIC_TITLE}`;
 export const size = {
   width: 1200,
   height: 630,
@@ -11,6 +12,8 @@ export const size = {
 export const contentType = "image/png";
 
 export default async function Image() {
+  const displayHost = BASE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
   return new ImageResponse(
     (
       <div
@@ -23,13 +26,13 @@ export default async function Image() {
           justifyContent: "space-between",
           backgroundColor: "#07080a",
           backgroundImage:
-            "radial-gradient(circle at 15% 20%, rgba(201, 58, 42, 0.18) 0%, transparent 45%), radial-gradient(circle at 85% 80%, rgba(239, 68, 68, 0.12) 0%, transparent 40%)",
+            "radial-gradient(circle at 15% 20%, rgba(201, 58, 42, 0.22) 0%, transparent 45%), radial-gradient(circle at 85% 80%, rgba(239, 68, 68, 0.14) 0%, transparent 40%)",
           padding: "60px 80px",
           fontFamily: "system-ui, -apple-system, sans-serif",
           color: "#ffffff",
         }}
       >
-        {/* Top bar with branding */}
+        {/* Top bar */}
         <div
           style={{
             display: "flex",
@@ -57,7 +60,6 @@ export default async function Image() {
                 fontSize: "20px",
                 fontWeight: 800,
                 color: "#ffffff",
-                boxShadow: "0 0 24px rgba(201, 58, 42, 0.6)",
               }}
             >
               SN
@@ -82,76 +84,83 @@ export default async function Image() {
               gap: "8px",
               padding: "6px 16px",
               borderRadius: "9999px",
-              border: "1px solid rgba(239, 68, 68, 0.4)",
-              backgroundColor: "rgba(239, 68, 68, 0.1)",
+              border: "1px solid rgba(16, 185, 129, 0.45)",
+              backgroundColor: "rgba(16, 185, 129, 0.12)",
               fontSize: "14px",
-              color: "#f87171",
-              fontFamily: "monospace",
+              color: "#6ee7b7",
               textTransform: "uppercase",
               letterSpacing: "1px",
             }}
           >
-            ● Available for Select Gigs
+            Open for roles &amp; client projects
           </div>
         </div>
 
-        {/* Central Hero Heading */}
+        {/* Central Heading (flex-wrap so Satori handles multiple child nodes cleanly) */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: "16px",
-            maxWidth: "960px",
+            gap: "18px",
+            maxWidth: "980px",
           }}
         >
           <div
             style={{
-              fontSize: "64px",
-              fontWeight: 900,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "baseline",
+              fontSize: "62px",
+              fontWeight: 800,
               lineHeight: 1.1,
               letterSpacing: "-0.03em",
               color: "#ffffff",
+              gap: "14px",
             }}
           >
-            Software Engineer &amp; <span style={{ color: "#ef4444" }}>Creative Technologist</span>
+            <span>Software Engineer:</span>
+            <span style={{ color: "#f87171" }}>
+              Java/Spring Boot, Shopify &amp; AI tooling
+            </span>
           </div>
           <div
             style={{
+              display: "flex",
               fontSize: "24px",
-              color: "#94a3b8",
+              color: "#cbd5e1",
               lineHeight: 1.4,
               fontWeight: 400,
             }}
           >
-            Architecting high-throughput distributed microservices, intelligent AI platforms, and fluid 60fps web experiences.
+            Backend microservices, high-speed Shopify storefronts, and full-stack web apps from New Delhi, India.
           </div>
         </div>
 
-        {/* Bottom tags & metrics */}
+        {/* Bottom tags */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             width: "100%",
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
-            paddingTop: "32px",
+            borderTop: "1px solid rgba(255, 255, 255, 0.12)",
+            paddingTop: "28px",
           }}
         >
           <div style={{ display: "flex", gap: "12px" }}>
-            {["Distributed Systems", "Spring Boot", "Generative AI", "MCP Agents", "Three.js WebGL"].map(
-              (pill, idx) => (
+            {["Java & Spring Boot", "Shopify Liquid", "React / Next.js", "AI / MCP Tooling"].map(
+              (pill) => (
                 <div
-                  key={idx}
+                  key={pill}
                   style={{
+                    display: "flex",
                     padding: "8px 16px",
                     borderRadius: "8px",
-                    backgroundColor: "rgba(255, 255, 255, 0.05)",
-                    border: "1px solid rgba(255, 255, 255, 0.1)",
-                    fontSize: "14px",
+                    backgroundColor: "rgba(255, 255, 255, 0.06)",
+                    border: "1px solid rgba(255, 255, 255, 0.12)",
+                    fontSize: "15px",
                     fontWeight: 600,
-                    color: "#cbd5e1",
-                    fontFamily: "monospace",
+                    color: "#e2e8f0",
                   }}
                 >
                   {pill}
@@ -162,12 +171,12 @@ export default async function Image() {
 
           <div
             style={{
+              display: "flex",
               fontSize: "16px",
-              color: "#64748b",
-              fontFamily: "monospace",
+              color: "#94a3b8",
             }}
           >
-            saikiran.dev
+            {displayHost}
           </div>
         </div>
       </div>
