@@ -2,83 +2,40 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import {
-  FaBehance,
-  FaInstagram,
-  FaYoutube,
-  FaArrowRight,
-  FaDiscord,
-} from "react-icons/fa6";
-import { motion, useMotionValue, useSpring } from "framer-motion";
-import { useState } from "react";
-import CollabModal from "@/components/sections/home/collab-modal";
+  ArrowUp,
+  ArrowUpRight,
+  Download,
+  Github,
+  Linkedin,
+  Mail,
+} from "lucide-react";
+import { PERSONAL_DATA } from "@/data/resume-data";
+import { PUBLIC_TITLE } from "@/lib/constants";
+import { useMotionPreference } from "@/providers/motion-provider";
 
-const SocialLink = ({
-  href,
-  icon: Icon,
-  label,
-}: {
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) => {
-  return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group relative flex items-center gap-2 overflow-hidden rounded border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium backdrop-blur-sm transition-all hover:border-primary/50 hover:bg-primary/10 cursor-pointer"
-    >
-      <Icon className="relative z-10 size-4 text-muted-foreground transition-colors group-hover:text-primary" />
-      <span className="relative z-10 text-muted-foreground transition-colors group-hover:text-primary">
-        {label}
-      </span>
-      {/* Fill effect */}
-      <div className="absolute inset-0 -translate-x-[105%] bg-gradient-to-r from-primary/10 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-0" />
-    </Link>
-  );
-};
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger, useGSAP);
+}
 
-// A "Magnetic" button that pulls towards the mouse cursor
-const MagneticButton = ({ children }: { children: React.ReactNode }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  // Smooth spring animation for the movement
-  const xSpring = useSpring(x, { stiffness: 150, damping: 15, mass: 0.1 });
-  const ySpring = useSpring(y, { stiffness: 150, damping: 15, mass: 0.1 });
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!ref.current) return;
-    const { left, top, width, height } = ref.current.getBoundingClientRect();
-    const centerX = left + width / 2;
-    const centerY = top + height / 2;
-    x.set((e.clientX - centerX) * 0.2); // Move 20% of distance
-    y.set((e.clientY - centerY) * 0.2);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{ x: xSpring, y: ySpring }}
-    >
-      {children}
-    </motion.div>
-  );
-};
+const SITEMAP_LINKS = [
+  { label: "About", href: "/#about" },
+  { label: "Experience", href: "/#craft" },
+  { label: "Projects", href: "/#works" },
+  { label: "Services", href: "/#services" },
+  { label: "How I work", href: "/#how-i-work" },
+  { label: "Blogs", href: "/#blogs" },
+  { label: "Contact", href: "/#contact" },
+];
 
 export default function CreativeFooter() {
+  const footerRef = useRef<HTMLElement>(null);
+  const { isReducedMotion } = useMotionPreference();
   const currentYear = new Date().getFullYear();
-  const [isCollabOpen, setIsCollabOpen] = useState(false);
   const [istTime, setIstTime] = useState("");
 
   useEffect(() => {
@@ -98,176 +55,219 @@ export default function CreativeFooter() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleLetsTalkClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsCollabOpen(true);
+  useGSAP(
+    () => {
+      if (isReducedMotion) return;
+
+      gsap.fromTo(
+        ".gsap-footer-col",
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: "top 95%",
+            once: true,
+          },
+        }
+      );
+
+      gsap.to(".gsap-footer-blob-1", {
+        scale: 1.12,
+        x: 24,
+        duration: 9,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+
+      gsap.to(".gsap-footer-blob-2", {
+        scale: 1.1,
+        x: -24,
+        duration: 10,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+    },
+    { scope: footerRef, dependencies: [isReducedMotion] }
+  );
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: isReducedMotion ? "auto" : "smooth" });
   };
 
   return (
-    <footer className="relative w-full overflow-hidden border-t pt-20 md:pt-32 pb-10">
-      {/* --- BACKGROUND EFFECTS --- */}
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        {/* Noise Texture Overlay for that 'premium' feel */}
-        <div className="absolute inset-0 opacity-[0.03] mix-blend-hard-light"></div>
+    <footer
+      ref={footerRef}
+      className="relative w-full overflow-hidden bg-background pt-14 pb-8"
+    >
+      {/* Gradient hairline top border */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"
+      />
 
-        {/* Animated Blobs (x.ai style) */}
-        <motion.div
-          animate={{
-            scale: [1, 1.2, 1],
-            rotate: [0, 10, -10, 0],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-1/2 left-1/4 h-[500px] w-[500px] rounded-full bg-primary/20 blur-[120px]"
-        />
-        <motion.div
-          animate={{
-            scale: [1.2, 1, 1.2],
-            x: [-50, 50, -50],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -bottom-1/4 right-1/4 h-[400px] w-[400px] rounded-full bg-primary/30 blur-[100px]"
-        />
+      {/* Subtle architectural dot grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.04]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+          backgroundSize: "28px 28px",
+        }}
+      />
+
+      {/* Tasteful corner ambient glows */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <div className="gsap-footer-blob-1 absolute -top-28 left-[12%] h-[320px] w-[320px] rounded-full bg-primary/15 blur-[120px]" />
+        <div className="gsap-footer-blob-2 absolute -bottom-28 right-[12%] h-[280px] w-[280px] rounded-full bg-amber-500/10 blur-[120px]" />
       </div>
 
-      {/* --- CONTENT CONTAINER --- */}
-      <div className="container mx-auto px-6">
-
-
-        {/* 1. GRID SECTION (Links & Branding) */}
-        <div className="grid grid-cols-1 gap-12 border-t border-border/40 pt-12 md:grid-cols-12 md:gap-6">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-16">
+        {/* Main balanced 3-column layout */}
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8 items-start">
           {/* Brand Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="col-span-1 md:col-span-5 flex flex-col gap-6"
-          >
-            <Link href="/" className="flex w-fit items-center gap-3">
-              <div className="relative size-10 overflow-hidden rounded-xl bg-linear-to-br from-background to-muted border border-border shadow-sm flex items-center justify-center">
+          <div className="gsap-footer-col md:col-span-5 flex flex-col gap-4">
+            <Link
+              href="/"
+              className="group flex w-fit items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+            >
+              <div className="relative size-11 overflow-hidden rounded-xl bg-card border border-primary/35 flex items-center justify-center shadow-[0_0_24px_rgba(201,58,42,0.18)] group-hover:border-primary/70 transition-colors">
                 <Image
                   src="/md-red-logo.svg"
-                  alt="Logo"
+                  alt="Saikiran Nannapaneni logo"
                   width={24}
                   height={24}
                   className="object-contain"
                 />
               </div>
-              <span className="text-xl font-bold tracking-tight">
-                Saikiran Nannapaneni
-              </span>
+              <div>
+                <div className="text-lg font-bold tracking-tight text-foreground leading-tight group-hover:text-primary transition-colors">
+                  {PERSONAL_DATA.name}
+                </div>
+                <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                  Software Engineer II · Thales DIS India
+                </div>
+              </div>
             </Link>
-            <p className="max-w-xs text-muted-foreground text-sm leading-relaxed font-light">
-              Software Engineer &amp; Creative Technologist. Crafting resilient distributed systems, modern web software, and AI tooling.
+
+            <p className="max-w-sm text-muted-foreground text-sm leading-relaxed">
+              {PUBLIC_TITLE}
             </p>
-          </motion.div>
 
-          {/* Navigation Links (Sitemap) */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="col-span-1 md:col-span-3 flex flex-col gap-4"
-          >
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">
-              Sitemap
-            </h3>
-            {[
-              { label: "Overview", href: "#about" },
-              { label: "Experience & Craft", href: "#craft" },
-              { label: "Selected Works", href: "#works" },
-              { label: "Services & Capabilities", href: "#services" },
-              { label: "Blogs & Technical Insights", href: "#blogs" },
-              { label: "Get In Touch", href: "#contact" },
-            ].map((item, i) => (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: 0.5,
-                  delay: 0.2 + i * 0.07,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-              >
-                <Link
-                  href={item.href}
-                  className="w-fit text-sm text-foreground/80 hover:text-primary hover:translate-x-1 transition-all duration-300"
-                >
-                  {item.label}
-                </Link>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          {/* Socials Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="col-span-1 md:col-span-4 flex flex-col gap-4"
-          >
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">
-              Connect
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href="https://github.com/Saikiran8844"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative flex items-center gap-2 overflow-hidden rounded-full border border-border/50 bg-background/50 px-4 py-2 text-xs font-mono backdrop-blur-sm transition-all hover:border-primary/50 hover:bg-primary/10"
-              >
-                GitHub
-              </Link>
-              <Link
-                href="https://linkedin.com/in/nannapaneni-saikiran"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative flex items-center gap-2 overflow-hidden rounded-full border border-border/50 bg-background/50 px-4 py-2 text-xs font-mono backdrop-blur-sm transition-all hover:border-primary/50 hover:bg-primary/10"
-              >
-                LinkedIn
-              </Link>
-              <Link
-                href="mailto:sai8844n@gmail.com"
-                className="group relative flex items-center gap-2 overflow-hidden rounded-full border border-border/50 bg-background/50 px-4 py-2 text-xs font-mono backdrop-blur-sm transition-all hover:border-primary/50 hover:bg-primary/10"
-              >
-                sai8844n@gmail.com
-              </Link>
+            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="relative flex size-2" aria-hidden="true">
+                {!isReducedMotion && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                )}
+                <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
+              </span>
+              <span>{PERSONAL_DATA.availability}</span>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Balanced 2-Column Sitemap */}
+          <div className="gsap-footer-col md:col-span-3">
+            <h2 className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-muted-foreground mb-4">
+              Navigate
+            </h2>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+              {SITEMAP_LINKS.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="group w-fit inline-flex items-center gap-1 text-sm text-foreground/85 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="size-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Connect Actions */}
+          <div className="gsap-footer-col md:col-span-4 flex flex-col gap-4">
+            <h2 className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              Connect
+            </h2>
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href={PERSONAL_DATA.socials.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-4 py-2 text-xs font-mono text-foreground hover:border-primary/60 hover:text-primary hover:-translate-y-0.5 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Github className="size-3.5" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={PERSONAL_DATA.socials.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-4 py-2 text-xs font-mono text-foreground hover:border-primary/60 hover:text-primary hover:-translate-y-0.5 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Linkedin className="size-3.5" aria-hidden="true" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={PERSONAL_DATA.socials.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="Saikiran_Nannapaneni_Resume.pdf"
+                className="inline-flex items-center gap-2 rounded-full border border-primary/50 bg-primary/15 px-4 py-2 text-xs font-mono font-semibold text-primary hover:bg-primary hover:text-primary-foreground hover:-translate-y-0.5 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Download className="size-3.5" aria-hidden="true" />
+                <span>Resume</span>
+              </a>
+              <a
+                href={`mailto:${PERSONAL_DATA.email}`}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-4 py-2 text-xs font-mono text-foreground hover:border-primary/60 hover:text-primary hover:-translate-y-0.5 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Mail className="size-3.5" aria-hidden="true" />
+                <span>{PERSONAL_DATA.email}</span>
+              </a>
+            </div>
+          </div>
         </div>
 
-        {/* 3. BOTTOM BAR */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-border/40 py-6 text-xs font-mono text-muted-foreground md:flex-row"
-        >
-          <p>© {currentYear} Saikiran Nannapaneni. All rights reserved.</p>
-          <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-border/70 bg-muted/30 backdrop-blur-xs font-mono text-xs shadow-inner">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+        {/* Crisp Bottom Meta Bar */}
+        <div className="mt-12 pt-6 border-t border-border/70 flex flex-col items-center justify-between gap-4 text-xs font-mono text-muted-foreground md:flex-row">
+          <p>
+            © {currentYear}{" "}
+            <span className="text-foreground/90 font-medium">
+              {PERSONAL_DATA.name}
             </span>
-            <span className="text-muted-foreground text-[11px] tracking-wider uppercase">NEW DELHI, IN</span>
-            <span className="text-border/80">·</span>
-            <span className="text-foreground font-semibold tracking-wide">
-              {istTime ? `${istTime} IST` : "LIVE IST"}
+            . All rights reserved.
+          </p>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border/80 bg-card/85 backdrop-blur-sm shadow-sm">
+            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>NEW DELHI, IN</span>
+            <span className="text-border">·</span>
+            <span className="text-foreground font-semibold tabular-nums">
+              {istTime ? `${istTime} IST` : "IST (UTC+5:30)"}
             </span>
           </div>
-          <p className="text-[11px] text-muted-foreground/60">
-            Engineered with Next.js 16, React 19, Three.js, WebGL &amp; GSAP 3.
-          </p>
-        </motion.div>
-        {/* Collab Modal with EmailJS */}
-        <CollabModal
-          isOpen={isCollabOpen}
-          onClose={() => setIsCollabOpen(false)}
-        />
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="group inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-3.5 py-1.5 text-xs font-mono text-foreground hover:border-primary/60 hover:text-primary transition-all cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>Back to top</span>
+            <ArrowUp
+              className="size-3.5 transition-transform group-hover:-translate-y-0.5"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </div>
     </footer>
   );
