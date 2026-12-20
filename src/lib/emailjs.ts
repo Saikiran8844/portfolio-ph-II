@@ -6,6 +6,8 @@ export const EMAILJS_CONFIG = {
   publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "OUjLW7vHiuveU0mnT",
   recipientName: "Saikiran Nannapaneni",
   recipientEmail: "sai8844n@gmail.com",
+  bccEmail: "nannapanenisaikiran8844@gmail.com",
+
 };
 
 export interface SendEmailParams {
@@ -44,6 +46,7 @@ export async function sendEmail({
       to_name: EMAILJS_CONFIG.recipientName,
       from_email: email,
       to_email: EMAILJS_CONFIG.recipientEmail,
+      bcc: "EMAILJS_CONFIG.bccEmail",
       message: fullMessage,
     },
     EMAILJS_CONFIG.publicKey
