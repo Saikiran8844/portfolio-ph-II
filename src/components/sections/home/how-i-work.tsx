@@ -16,19 +16,19 @@ if (typeof window !== "undefined") {
 const ENGAGEMENT_MODELS = [
   {
     title: "Fixed-Scope Build",
-    timeline: "Typical: 2–6 weeks [PLACEHOLDER]",
+    timeline: "Typical: 2–6 weeks ",
     description:
       "Well-defined Shopify storefront, landing page, or full-stack MVP delivered against an agreed milestone list.",
   },
   {
     title: "Sprint / Retainer",
-    timeline: "Typical: Weekly or monthly [PLACEHOLDER]",
+    timeline: "Typical: Weekly or monthly ",
     description:
       "Ongoing engineering support for backend APIs, performance cleanup, feature delivery, or AI/MCP tooling.",
   },
   {
     title: "Full-Time Role",
-    timeline: "Notice period: [PLACEHOLDER]",
+    timeline: "Notice period: ",
     description:
       "Backend or full-stack software engineering roles focused on Java/Spring Boot, modern web apps, or developer tooling.",
   },
@@ -39,25 +39,25 @@ const PROCESS_STEPS = [
     step: "01",
     title: "Scope & Alignment",
     description:
-      "Short call or written brief to confirm goals, constraints, target users, and what 'done' looks like. [PLACEHOLDER]",
+      "Short call or written brief to confirm goals, constraints, target users, and what 'done' looks like. ",
   },
   {
     step: "02",
     title: "Plan & Milestones",
     description:
-      "Clear breakdown of tasks, deliverables, stack choices, and timeline before writing production code. [PLACEHOLDER]",
+      "Clear breakdown of tasks, deliverables, stack choices, and timeline before writing production code. ",
   },
   {
     step: "03",
     title: "Build & Check-ins",
     description:
-      "Iterative commits with preview deployments so you can inspect progress early and often. [PLACEHOLDER]",
+      "Iterative commits with preview deployments so you can inspect progress early and often. ",
   },
   {
     step: "04",
     title: "Test & Handoff",
     description:
-      "Verification across mobile and desktop, deployment, and concise docs so your team can maintain it. [PLACEHOLDER]",
+      "Verification across mobile and desktop, deployment, and concise docs so your team can maintain it. ",
   },
 ];
 
